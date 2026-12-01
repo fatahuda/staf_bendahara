@@ -22,6 +22,7 @@
       --blue-btn: #2563eb;
       --green-bg: #ecfdf5;
       --green-text: #047857;
+      --wa-btn: #16a34a;
       --dark-btn: #0f172a;
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
@@ -193,6 +194,10 @@
       background: var(--blue-btn);
     }
 
+    .btn-primary-full.wa {
+      background: var(--wa-btn);
+    }
+
     .btn-primary-full:disabled {
       opacity: 0.65;
       cursor: not-allowed;
@@ -333,6 +338,27 @@
       background: var(--blue-btn);
     }
 
+    .btn-wa-quick {
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--wa-btn);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn-wa-quick:active {
+      transform: scale(0.99);
+    }
+
     /* Sync & Menu Card */
     .sync-card {
       background: var(--card);
@@ -414,7 +440,7 @@
       position: absolute;
       right: 14px;
       top: 60px;
-      width: 245px;
+      width: 255px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -459,6 +485,11 @@
 
     .dropdown-item:hover {
       background: #f1f5f9;
+    }
+
+    .dropdown-item.wa-item {
+      color: var(--wa-btn);
+      font-weight: 700;
     }
 
     .dropdown-item.danger {
@@ -797,6 +828,20 @@
       gap: 10px;
     }
 
+    .wa-preview-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #14532d;
+      white-space: pre-wrap;
+      max-height: 170px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -942,6 +987,10 @@
         </button>
       </section>
 
+      <button type="button" class="btn-wa-quick" onclick="openWaModal()">
+        <span>💬</span> Kirim Rekap Pengeluaran ke WA
+      </button>
+
       <section class="sync-card">
         <div class="balance-pill">
           <span>Sisa Saldo Kas</span>
@@ -962,11 +1011,14 @@
             <p id="dropdownName">Nama Akun</p>
             <p id="dropdownEmail">email@domain.com</p>
           </div>
-          <button type="button" class="dropdown-item" onclick="openSheetConfigModal()">
-            ⚙️ Pengaturan Google Sheets
+          <button type="button" class="dropdown-item wa-item" onclick="openWaModal()">
+            💬 Kirim Rekap Pengeluaran (WA)
           </button>
           <button type="button" class="dropdown-item" onclick="openExportModal()">
             📊 Download Laporan Excel (.xlsx)
+          </button>
+          <button type="button" class="dropdown-item" onclick="openSheetConfigModal()">
+            ⚙️ Pengaturan Google Sheets
           </button>
           <button type="button" class="dropdown-item" onclick="exportJSON()">
             💾 Cadangkan Data (JSON)
@@ -1059,6 +1111,73 @@
         <button type="submit" id="modalSubmitBtn" class="modal-submit in">
           Simpan Transaksi
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KIRIM REKAP PENGELUARAN KE WA -->
+  <div id="waModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" style="color:var(--wa-btn);">Kirim Rekap Pengeluaran (WA)</h3>
+        <button type="button" class="btn-close-modal" onclick="closeWaModal()">✕</button>
+      </div>
+
+      <form id="waForm">
+        <div class="form-group">
+          <span class="form-label">Pilihan Cakupan Pengeluaran</span>
+          <div class="radio-group">
+            <label class="radio-card">
+              <input type="radio" name="waMode" value="all" checked onchange="onWaOptionChange()" />
+              <span>Semua transaksi pengeluaran</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="waMode" value="range" onchange="onWaOptionChange()" />
+              <span>Rentang waktu (Hari atau Bulan)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="waPeriodSection" class="form-group hidden">
+          <span class="form-label">Pilih Rentang Waktu</span>
+          <div class="period-tabs">
+            <button type="button" id="waPeriodTabDay" class="period-tab-btn active" onclick="setWaPeriodMode('day')">
+              Hari
+            </button>
+            <button type="button" id="waPeriodTabMonth" class="period-tab-btn" onclick="setWaPeriodMode('month')">
+              Bulan
+            </button>
+          </div>
+
+          <div id="waDayRangeInputs" class="date-range-grid">
+            <div>
+              <label class="form-label" for="waStartDate">Dari Tanggal</label>
+              <input type="date" id="waStartDate" class="form-input" onchange="refreshWaPreview()" />
+            </div>
+            <div>
+              <label class="form-label" for="waEndDate">Sampai Tanggal</label>
+              <input type="date" id="waEndDate" class="form-input" onchange="refreshWaPreview()" />
+            </div>
+          </div>
+
+          <div id="waMonthRangeInputs" class="date-range-grid hidden">
+            <div>
+              <label class="form-label" for="waStartMonth">Dari Bulan</label>
+              <input type="month" id="waStartMonth" class="form-input" onchange="refreshWaPreview()" />
+            </div>
+            <div>
+              <label class="form-label" for="waEndMonth">Sampai Bulan</label>
+              <input type="month" id="waEndMonth" class="form-input" onchange="refreshWaPreview()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Pratinjau Pesan WA</span>
+          <div id="waMessagePreview" class="wa-preview-box"></div>
+        </div>
+
+        <button type="submit" class="btn-primary-full wa">Buka WhatsApp & Kirim Pesan</button>
       </form>
     </div>
   </div>
@@ -1177,6 +1296,7 @@
     let transactions = [];
     let activeFilter = "all";
     let exportPeriodMode = "day";
+    let waPeriodMode = "day";
 
     function getSheetUrl() {
       return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
@@ -1220,6 +1340,21 @@
       const value = Number(num) || 0;
       const prefix = value < 0 ? "-Rp " : "Rp ";
       return prefix + Math.abs(value).toLocaleString("id-ID");
+    }
+
+    function formatWaNominal(num) {
+      const clean = Math.abs(Number(num) || 0);
+      return "Rp " + clean.toLocaleString("id-ID");
+    }
+
+    function formatShortDate(dateStr) {
+      const raw = String(dateStr || "").trim();
+      const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return raw || "-";
+      const yy = match[1].slice(-2);
+      const mm = match[2];
+      const dd = match[3];
+      return `${dd}.${mm}.${yy}`;
     }
 
     function parseRupiahInput(str) {
@@ -1699,6 +1834,113 @@
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
+
+    // MODAL & LOGIKA KIRIM REKAP PENGELUARAN KE WA
+    function openWaModal() {
+      document.getElementById("accountDropdown")?.classList.add("hidden");
+      const today = new Date().toISOString().slice(0, 10);
+      const thisMonth = today.slice(0, 7);
+
+      if (!document.getElementById("waStartDate").value) {
+        document.getElementById("waStartDate").value = today;
+      }
+      if (!document.getElementById("waEndDate").value) {
+        document.getElementById("waEndDate").value = today;
+      }
+      if (!document.getElementById("waStartMonth").value) {
+        document.getElementById("waStartMonth").value = thisMonth;
+      }
+      if (!document.getElementById("waEndMonth").value) {
+        document.getElementById("waEndMonth").value = thisMonth;
+      }
+
+      onWaOptionChange();
+      document.getElementById("waModal").classList.remove("hidden");
+    }
+
+    function closeWaModal() {
+      document.getElementById("waModal").classList.add("hidden");
+    }
+
+    function getSelectedWaMode() {
+      const checked = document.querySelector('input[name="waMode"]:checked');
+      return checked ? checked.value : "all";
+    }
+
+    function onWaOptionChange() {
+      const mode = getSelectedWaMode();
+      document.getElementById("waPeriodSection").classList.toggle("hidden", mode !== "range");
+      refreshWaPreview();
+    }
+
+    function setWaPeriodMode(mode) {
+      waPeriodMode = mode;
+      document.getElementById("waPeriodTabDay").classList.toggle("active", mode === "day");
+      document.getElementById("waPeriodTabMonth").classList.toggle("active", mode === "month");
+      document.getElementById("waDayRangeInputs").classList.toggle("hidden", mode !== "day");
+      document.getElementById("waMonthRangeInputs").classList.toggle("hidden", mode !== "month");
+      refreshWaPreview();
+    }
+
+    function buildWaExpenseMessage() {
+      const accountTitle = currentAccount?.accountName || "Buku Kas";
+      const mode = getSelectedWaMode();
+      const startDate = document.getElementById("waStartDate").value;
+      const endDate = document.getElementById("waEndDate").value;
+      const startMonth = document.getElementById("waStartMonth").value;
+      const endMonth = document.getElementById("waEndMonth").value;
+
+      const sortedOut = [...transactions]
+        .filter((t) => t.type === "out")
+        .sort((a, b) => {
+          const dA = String(a.tx_date || "");
+          const dB = String(b.tx_date || "");
+          if (dA !== dB) return dA.localeCompare(dB);
+          return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+        });
+
+      const filteredOut =
+        mode === "range"
+          ? filterTransactionsByPeriod(sortedOut, waPeriodMode, startDate, endDate, startMonth, endMonth)
+          : sortedOut;
+
+      const header = `Rekap Pengeluaran ${accountTitle} :`;
+      if (filteredOut.length === 0) {
+        return `${header}\nBelum ada data pengeluaran pada pilihan ini.`;
+      }
+
+      const itemLines = filteredOut.map((t, idx) => {
+        const tglShort = formatShortDate(t.tx_date);
+        const desc = String(t.description || "").trim();
+        const nom = formatWaNominal(t.amount);
+        return `${idx + 1}. ${tglShort} ${desc} ${nom}`;
+      });
+
+      return `${header}\n${itemLines.join("\n")}`;
+    }
+
+    function refreshWaPreview() {
+      const previewEl = document.getElementById("waMessagePreview");
+      if (!previewEl) return;
+      try {
+        previewEl.textContent = buildWaExpenseMessage();
+      } catch (err) {
+        previewEl.textContent = err.message;
+      }
+    }
+
+    document.getElementById("waForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      try {
+        const message = buildWaExpenseMessage();
+        const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+        closeWaModal();
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+        showToast("Membuka WhatsApp dengan rekap pengeluaran.");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
 
     // MODAL & LOGIKA DOWNLOAD LAPORAN EXCEL (.xlsx)
     function openExportModal() {
