@@ -2,9 +2,9 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aplikasi Pencatatan Kas & Keuangan</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -766,7 +766,7 @@
 
     .period-tabs {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
       gap: 6px;
       background: #f1f5f9;
       padding: 4px;
@@ -1233,8 +1233,7 @@
       return "Rp " + cleanNum.toLocaleString("id-ID");
     }
 
-    const txAmountInput = document.getElementById("txAmount");
-    txAmountInput.addEventListener("input", function () {
+    document.getElementById("txAmount").addEventListener("input", function () {
       const rawValue = parseRupiahInput(this.value);
       this.value = rawValue > 0 ? formatInputRupiah(rawValue) : "";
     });
@@ -1267,7 +1266,7 @@
     function getLocalUsers() {
       try {
         return JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || "[]");
-      } catch (e) {
+      } catch {
         return [];
       }
     }
@@ -1285,7 +1284,7 @@
       if (!currentAccount) return [];
       try {
         return JSON.parse(localStorage.getItem(getTxStorageKey(currentAccount)) || "[]");
-      } catch (e) {
+      } catch {
         return [];
       }
     }
@@ -1874,19 +1873,18 @@
       });
       const finalBalance = totalIn - totalOut;
 
-      // Tata letak meniru Gambar 2 (judul di tengah, blok info & ringkasan saldo, tabel rincian mulai baris 11-12)
       const sheetRows = [
-        ["", "", `LAPORAN ${accountTitle}`],
-        [],
-        ["", "Nama Buku Kas", "", accountTitle],
-        ["", "Email Akun", "", accountEmail],
-        ["", "Tanggal Cetak", "", printDate],
-        ["", "Jenis / Periode", "", `${jenisLabel} (${periodeLabel})`],
-        ["", "RINGKASAN SALDO", "", "", "Nominal (Rp)"],
-        ["", "Total Uang Masuk", "", "", totalIn],
-        ["", "Total Uang Keluar", "", "", totalOut],
-        ["", "Sisa Saldo Akhir", "", "", finalBalance],
-        [],
+        ["", "", `LAPORAN ${accountTitle}`, "", "", "", "", ""],
+        ["", "", "", "", "", "", "", ""],
+        ["", "Nama Buku Kas", "", accountTitle, "", "", "", ""],
+        ["", "Email Akun", "", accountEmail, "", "", "", ""],
+        ["", "Tanggal Cetak", "", printDate, "", "", "", ""],
+        ["", "Jenis / Periode", "", `${jenisLabel} (${periodeLabel})`, "", "", "", ""],
+        ["", "RINGKASAN SALDO", "", "", "Nominal (Rp)", "", "", ""],
+        ["", "Total Uang Masuk", "", "", totalIn, "", "", ""],
+        ["", "Total Uang Keluar", "", "", totalOut, "", "", ""],
+        ["", "Sisa Saldo Akhir", "", "", finalBalance, "", "", ""],
+        ["", "", "", "", "", "", "", ""],
         [
           "",
           "No",
@@ -1928,65 +1926,127 @@
         accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
       const fileName = `Laporan_${safeAccountSlug}_${options.mode}_${options.periodMode}.xlsx`;
 
-      if (typeof XLSX !== "undefined") {
-        const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+      const thinBorder = {
+        top: { style: "thin", color: { rgb: "94A3B8" } },
+        bottom: { style: "thin", color: { rgb: "94A3B8" } },
+        left: { style: "thin", color: { rgb: "94A3B8" } },
+        right: { style: "thin", color: { rgb: "94A3B8" } }
+      };
 
-        ws["!merges"] = [
-          { s: { r: 0, c: 2 }, e: { r: 0, c: 7 } },
-          { s: { r: 2, c: 1 }, e: { r: 2, c: 2 } },
-          { s: { r: 2, c: 3 }, e: { r: 2, c: 4 } },
-          { s: { r: 3, c: 1 }, e: { r: 3, c: 2 } },
-          { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
-          { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } },
-          { s: { r: 4, c: 3 }, e: { r: 4, c: 4 } },
-          { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } },
-          { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
-          { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
-          { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
-          { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
-          { s: { r: 9, c: 1 }, e: { r: 9, c: 3 } }
-        ];
+      const rpFormat = '"Rp "#,##0;-"Rp "#,##0;"Rp "0"';
 
-        ws["!cols"] = [
-          { wch: 4 },
-          { wch: 7 },
-          { wch: 15 },
-          { wch: 34 },
-          { wch: 16 },
-          { wch: 18 },
-          { wch: 18 },
-          { wch: 20 }
-        ];
+      const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+      ws["!merges"] = [
+        { s: { r: 0, c: 2 }, e: { r: 0, c: 7 } },
+        { s: { r: 2, c: 1 }, e: { r: 2, c: 2 } },
+        { s: { r: 2, c: 3 }, e: { r: 2, c: 4 } },
+        { s: { r: 3, c: 1 }, e: { r: 3, c: 2 } },
+        { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
+        { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } },
+        { s: { r: 4, c: 3 }, e: { r: 4, c: 4 } },
+        { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } },
+        { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
+        { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
+        { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
+        { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
+        { s: { r: 9, c: 1 }, e: { r: 9, c: 3 } }
+      ];
 
-        const rpFormat = '"Rp "#,##0;-"Rp "#,##0;"Rp "0"';
-        ["E8", "E9", "E10"].forEach((ref) => {
-          if (ws[ref] && typeof ws[ref].v === "number") {
-            ws[ref].z = rpFormat;
-          }
-        });
+      ws["!cols"] = [
+        { wch: 4 },
+        { wch: 7 },
+        { wch: 15 },
+        { wch: 34 },
+        { wch: 16 },
+        { wch: 19 },
+        { wch: 19 },
+        { wch: 21 }
+      ];
 
-        const dataStartRowIdx = 12; // baris 13 (0-based 12)
-        const lastRowIdx = sheetRows.length - 1;
-        for (let r = dataStartRowIdx; r <= lastRowIdx; r++) {
-          [5, 6, 7].forEach((c) => {
-            const cellRef = XLSX.utils.encode_cell({ r, c });
-            if (ws[cellRef] && typeof ws[cellRef].v === "number") {
-              ws[cellRef].z = rpFormat;
+      // Terapkan border ke blok identitas & ringkasan saldo (baris 2..9, kolom 1..4)
+      for (let r = 2; r <= 9; r++) {
+        for (let c = 1; c <= 4; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+          const isHeaderRow = r === 6;
+          const isBoldLabel = c === 1 || r === 9;
+          ws[ref].s = {
+            border: thinBorder,
+            font: {
+              bold: isHeaderRow || isBoldLabel,
+              sz: 10,
+              color: { rgb: isHeaderRow ? "FFFFFF" : "0F172A" }
+            },
+            fill: isHeaderRow ? { fgColor: { rgb: "1E293B" } } : undefined,
+            alignment: {
+              horizontal: r === 6 && c === 4 ? "right" : "left",
+              vertical: "center"
             }
-          });
+          };
         }
-
-        const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "Laporan");
-        XLSX.writeFile(wb, fileName);
-        showToast("File Excel (.xlsx) berhasil diunduh.");
-        return;
       }
 
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csvFallback = "\uFEFF" + sheetRows.map((r) => r.map(esc).join(",")).join("\r\n");
-      downloadFile(csvFallback, fileName.replace(/\.xlsx$/i, ".csv"), "text/csv;charset=utf-8;");
-      showToast("File laporan berhasil diunduh.");
+      // Format Rupiah pada nilai ringkasan saldo (baris 7, 8, 9 -> sel E8, E9, E10)
+      [7, 8, 9].forEach((r) => {
+        const ref = XLSX.utils.encode_cell({ r, c: 4 });
+        if (ws[ref]) {
+          ws[ref].t = "n";
+          ws[ref].z = rpFormat;
+          ws[ref].s = {
+            border: thinBorder,
+            numFmt: rpFormat,
+            font: { bold: r === 9, sz: 10, color: { rgb: "0F172A" } },
+            alignment: { horizontal: "right", vertical: "center" }
+          };
+        }
+      });
+
+      // Terapkan border & format Rupiah pada tabel rincian (baris 11 s/d baris Total)
+      const headerRowIdx = 11;
+      const totalRowIdx = sheetRows.length - 1;
+
+      for (let r = headerRowIdx; r <= totalRowIdx; r++) {
+        const isHeader = r === headerRowIdx;
+        const isTotal = r === totalRowIdx;
+
+        for (let c = 1; c <= 7; c++) {
+          const ref = XLSX.utils.encode_cell({ r, c });
+          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
+
+          const isMoneyCol = c >= 5 && c <= 7;
+          const cellObj = ws[ref];
+
+          if (!isHeader && isMoneyCol) {
+            cellObj.t = "n";
+            cellObj.z = rpFormat;
+          }
+
+          let align = "left";
+          if (isHeader) align = "center";
+          else if (c === 1 || c === 2 || c === 4) align = "center";
+          else if (isMoneyCol) align = "right";
+          else if (isTotal && c === 3) align = "right";
+
+          cellObj.s = {
+            border: thinBorder,
+            numFmt: !isHeader && isMoneyCol ? rpFormat : undefined,
+            font: {
+              bold: isHeader || isTotal,
+              sz: 10,
+              color: { rgb: isHeader ? "FFFFFF" : "0F172A" }
+            },
+            fill: isHeader
+              ? { fgColor: { rgb: "1E293B" } }
+              : isTotal
+                ? { fgColor: { rgb: "E2E8F0" } }
+                : undefined,
+            alignment: { horizontal: align, vertical: "center" }
+          };
+        }
+      }
+
+      XLSX.writeFile(XLSX.utils.book_append_sheet(XLSX.utils.book_new(), ws, "Laporan"), fileName);
+      showToast("File Excel (.xlsx) berhasil diunduh.");
     }
 
     function exportJSON() {
@@ -1996,15 +2056,11 @@
         null,
         2
       );
-      downloadFile(payload, `${currentAccount?.accountName || "buku_kas"}.json`, "application/json");
-    }
-
-    function downloadFile(content, filename, mimeType) {
-      const blob = new Blob([content], { type: mimeType });
+      const blob = new Blob([payload], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = filename;
+      a.download = `${currentAccount?.accountName || "buku_kas"}.json`;
       a.click();
       URL.revokeObjectURL(url);
     }
@@ -2020,7 +2076,7 @@
           syncWithSheet(false);
         }
       }
-    } catch (e) {
+    } catch {
       // Abaikan jika sesi rusak
     }
   </script>
