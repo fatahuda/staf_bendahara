@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aplikasi Pencatatan Kas & Keuangan</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -82,8 +81,8 @@
 
     .auth-badge {
       display: inline-block;
-      background: var(--blue-bg);
-      color: var(--blue-text);
+      background: var(--green-bg);
+      color: var(--green-text);
       font-size: 12px;
       font-weight: 700;
       padding: 5px 12px;
@@ -765,9 +764,9 @@
     <div id="authView" class="auth-wrapper">
       <div class="auth-card">
         <div class="auth-top-row">
-          <span class="auth-badge">Buku Kas Cloud</span>
-          <button type="button" class="btn-gear-url" onclick="openCloudConfigModal()">
-            ⚙️ Koneksi Cloud
+          <span class="auth-badge">Buku Kas Google Sheets</span>
+          <button type="button" class="btn-gear-url" onclick="openSheetConfigModal()">
+            ⚙️ Koneksi Sheet
           </button>
         </div>
 
@@ -892,7 +891,7 @@
         </div>
 
         <div class="sync-controls">
-          <button type="button" id="btnSyncNow" class="btn-sync" onclick="syncWithCloud(true)">
+          <button type="button" id="btnSyncNow" class="btn-sync" onclick="syncWithSheet(true)">
             <span>↻</span> Sinkronkan
           </button>
           <button type="button" id="menuToggleBtn" class="btn-menu-dark" aria-label="Menu">
@@ -905,8 +904,8 @@
             <p id="dropdownName">Nama Akun</p>
             <p id="dropdownEmail">email@domain.com</p>
           </div>
-          <button type="button" class="dropdown-item" onclick="openCloudConfigModal()">
-            ⚙️ Pengaturan Cloud Supabase
+          <button type="button" class="dropdown-item" onclick="openSheetConfigModal()">
+            ⚙️ Pengaturan Google Sheets
           </button>
           <button type="button" class="dropdown-item" onclick="exportCSV()">
             📄 Ekspor Excel (CSV)
@@ -1007,40 +1006,30 @@
     </div>
   </div>
 
-  <!-- MODAL PENGATURAN SUPABASE -->
-  <div id="cloudConfigModal" class="modal-backdrop hidden">
+  <!-- MODAL PENGATURAN GOOGLE SHEETS -->
+  <div id="sheetConfigModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title" style="color:var(--text);">Koneksi Cloud Supabase</h3>
-        <button type="button" class="btn-close-modal" onclick="closeCloudConfigModal()">✕</button>
+        <h3 class="modal-title" style="color:var(--text);">Koneksi Google Sheets</h3>
+        <button type="button" class="btn-close-modal" onclick="closeSheetConfigModal()">✕</button>
       </div>
 
       <div class="help-box">
-        Masukkan <b>Project URL</b> dan <b>Publishable / Anon Key</b> dari proyek Supabase Anda. Setelah terisi, akun dan transaksi tersimpan di cloud.
+        Tempel <b>URL Aplikasi Web (Web App URL)</b> dari Google Apps Script Anda (berakhiran <code>/exec</code>). Setelah terpasang, seluruh pendaftaran akun dan transaksi otomatis tersimpan di Google Sheets.
       </div>
 
-      <form id="cloudConfigForm">
+      <form id="sheetConfigForm">
         <div class="form-group">
-          <label class="form-label" for="sbUrlInput">Supabase Project URL</label>
+          <label class="form-label" for="gasUrlInput">URL Web App Google Apps Script</label>
           <input
             type="url"
-            id="sbUrlInput"
+            id="gasUrlInput"
             class="form-input"
-            placeholder="https://xxxxxxxxxxxx.supabase.co"
+            placeholder="https://script.google.com/macros/s/.../exec"
           />
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="sbAnonInput">Supabase Publishable / Anon Key</label>
-          <input
-            type="text"
-            id="sbAnonInput"
-            class="form-input"
-            placeholder="sb_publishable_... atau eyJ..."
-          />
-        </div>
-
-        <button type="submit" class="btn-primary-full blue">Simpan Konfigurasi Cloud</button>
+        <button type="submit" class="btn-primary-full blue">Simpan & Hubungkan Sheet</button>
       </form>
     </div>
   </div>
@@ -1048,45 +1037,56 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const DEFAULT_SUPABASE_URL = "https://pssubgwmzzsrcerarfva.supabase.co";
-    const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_MGhyJUgd1l8QMsntF_KpQ_tI4c-U";
+    // ============================================================
+    // TEMPEL URL WEB APP APPS SCRIPT ANDA DI SINI (BERAKHIRAN /exec)
+    // AGAR OTOMATIS TERHUBUNG DI SEMUA PERANGKAT
+    // ============================================================
+    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxk2DqsKcLzXzbz97w1YSSBwztz5cYQR2p03ZDDZNm82ID5StxWyc4bkrfNktP3lORG/exec";
 
-    const SB_URL_STORAGE = "kas_sb_project_url_v1";
-    const SB_KEY_STORAGE = "kas_sb_anon_key_v1";
+    const GAS_URL_STORAGE = "kas_gas_webapp_url_v1";
     const SESSION_KEY = "kas_app_session_v3";
     const LOCAL_USERS_KEY = "kas_app_local_users_v3";
 
-    let supabaseClient = null;
     let currentAccount = null;
     let transactions = [];
     let activeFilter = "all";
 
-    function getSupabaseCreds() {
-      const url = (localStorage.getItem(SB_URL_STORAGE) || DEFAULT_SUPABASE_URL || "").trim();
-      const key = (localStorage.getItem(SB_KEY_STORAGE) || DEFAULT_SUPABASE_ANON_KEY || "").trim();
-      return { url, key };
-    }
-
-    function initSupabase() {
-      const { url, key } = getSupabaseCreds();
-      if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
-        supabaseClient = window.supabase.createClient(url, key);
-      } else {
-        supabaseClient = null;
-      }
-      updateAuthSyncBadge();
+    function getSheetUrl() {
+      return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
     }
 
     function updateAuthSyncBadge() {
       const indicator = document.getElementById("authSyncIndicator");
       if (!indicator) return;
-      if (supabaseClient) {
+      const url = getSheetUrl();
+      if (url && url.startsWith("https://script.google.com/")) {
         indicator.classList.add("connected");
-        indicator.innerHTML = '<span>Database Cloud Supabase</span><span style="font-weight:800;">● Aktif</span>';
+        indicator.innerHTML = '<span>Cloud Google Sheets</span><span style="font-weight:800;">● Aktif</span>';
       } else {
         indicator.classList.remove("connected");
-        indicator.innerHTML = '<span>Penyimpanan Lokal (Belum Cloud)</span><span style="font-weight:800;">● Offline</span>';
+        indicator.innerHTML = '<span>Penyimpanan Lokal Browser</span><span style="font-weight:800;">● Offline</span>';
       }
+    }
+
+    async function callSheetApi(payload) {
+      const url = getSheetUrl();
+      if (!url) throw new Error("URL Google Sheets belum diatur.");
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+
+      if (!response.ok) {
+        throw new Error("Server Google Sheets merespons status " + response.status);
+      }
+
+      const data = await response.json();
+      if (!data.ok) {
+        throw new Error(data.error || "Permintaan ke Google Sheets gagal.");
+      }
+      return data;
     }
 
     function formatRupiah(num) {
@@ -1146,38 +1146,40 @@
       }
     }
 
-    function openCloudConfigModal() {
-      const { url, key } = getSupabaseCreds();
-      document.getElementById("sbUrlInput").value = url;
-      document.getElementById("sbAnonInput").value = key;
-      document.getElementById("cloudConfigModal").classList.remove("hidden");
+    function openSheetConfigModal() {
+      document.getElementById("gasUrlInput").value = getSheetUrl();
+      document.getElementById("sheetConfigModal").classList.remove("hidden");
       document.getElementById("accountDropdown")?.classList.add("hidden");
     }
 
-    function closeCloudConfigModal() {
-      document.getElementById("cloudConfigModal").classList.add("hidden");
+    function closeSheetConfigModal() {
+      document.getElementById("sheetConfigModal").classList.add("hidden");
     }
 
-    document.getElementById("cloudConfigForm").addEventListener("submit", function (e) {
+    document.getElementById("sheetConfigForm").addEventListener("submit", async function (e) {
       e.preventDefault();
-      const url = document.getElementById("sbUrlInput").value.trim();
-      const key = document.getElementById("sbAnonInput").value.trim();
+      const url = document.getElementById("gasUrlInput").value.trim();
 
       if (url) {
-        localStorage.setItem(SB_URL_STORAGE, url);
+        localStorage.setItem(GAS_URL_STORAGE, url);
       } else {
-        localStorage.removeItem(SB_URL_STORAGE);
+        localStorage.removeItem(GAS_URL_STORAGE);
       }
 
-      if (key) {
-        localStorage.setItem(SB_KEY_STORAGE, key);
-      } else {
-        localStorage.removeItem(SB_KEY_STORAGE);
-      }
+      updateAuthSyncBadge();
+      closeSheetConfigModal();
 
-      initSupabase();
-      closeCloudConfigModal();
-      showToast(supabaseClient ? "Koneksi Cloud Supabase aktif!" : "Konfigurasi disimpan (mode lokal).");
+      if (url) {
+        showToast("Menguji koneksi Google Sheets...");
+        try {
+          await callSheetApi({ action: "ping" });
+          showToast("Berhasil terhubung ke Google Sheets!");
+        } catch (err) {
+          showToast("URL tersimpan, cek izin akses script: " + err.message);
+        }
+      } else {
+        showToast("Mode penyimpanan lokal aktif.");
+      }
     });
 
     // DAFTAR AKUN BARU
@@ -1194,16 +1196,414 @@
       btn.textContent = "Mendaftarkan Akun...";
 
       try {
-        if (supabaseClient) {
-          const { data: existingAcc } = await supabaseClient
-            .from("accounts")
-            .select("id")
-            .ilike("account_name", accountName)
-            .maybeSingle();
+        if (getSheetUrl()) {
+          const res = await callSheetApi({
+            action: "register",
+            account_name: accountName,
+            email,
+            password
+          });
 
-          if (existingAcc) {
-            showToast("Nama akun sudah digunakan, pilih nama lain.");
+          currentAccount = {
+            id: res.account.id,
+            accountName: res.account.accountName,
+            email: res.account.email,
+            mode: "sheet"
+          };
+          localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
+          transactions = [];
+          saveTransactionsLocal();
+          showToast("Akun berhasil dibuat di Google Sheets!");
+          enterDashboard();
+        } else {
+          const users = getLocalUsers();
+          const duplicate = users.some(
+            (u) =>
+              u.email.toLowerCase() === email ||
+              u.accountName.toLowerCase() === accountName.toLowerCase()
+          );
+          if (duplicate) {
+            showToast("Email atau nama akun sudah terdaftar di lokal.");
             return;
           }
 
-          const { data: authData, error: authError
+          const newUser = {
+            id: "local_" + Date.now(),
+            accountName,
+            email,
+            password
+          };
+          users.push(newUser);
+          saveLocalUsers(users);
+
+          currentAccount = { id: newUser.id, accountName, email, mode: "local" };
+          localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
+          transactions = loadTransactionsLocal();
+          showToast("Akun lokal berhasil dibuat!");
+          enterDashboard();
+        }
+      } catch (err) {
+        showToast("Gagal daftar: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Daftar & Buka Buku Kas";
+      }
+    });
+
+    // MASUK AKUN
+    document.getElementById("loginForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const identifier = document.getElementById("loginIdentifier").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!identifier || !password) return;
+
+      const btn = document.getElementById("btnLoginSubmit");
+      btn.disabled = true;
+      btn.textContent = "Memeriksa Akun...";
+
+      try {
+        if (getSheetUrl()) {
+          const res = await callSheetApi({
+            action: "login",
+            identifier,
+            password
+          });
+
+          currentAccount = {
+            id: res.account.id,
+            accountName: res.account.accountName,
+            email: res.account.email,
+            mode: "sheet"
+          };
+          localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
+          showToast("Berhasil masuk!");
+          enterDashboard();
+          await syncWithSheet(false);
+        } else {
+          const users = getLocalUsers();
+          const found = users.find(
+            (u) =>
+              (u.email.toLowerCase() === identifier.toLowerCase() ||
+                u.accountName.toLowerCase() === identifier.toLowerCase()) &&
+              u.password === password
+          );
+          if (!found) {
+            throw new Error("Nama akun/email atau kata sandi tidak cocok.");
+          }
+
+          currentAccount = {
+            id: found.id,
+            accountName: found.accountName,
+            email: found.email,
+            mode: "local"
+          };
+          localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
+          transactions = loadTransactionsLocal();
+          showToast("Berhasil masuk (mode lokal)!");
+          enterDashboard();
+        }
+      } catch (err) {
+        showToast("Gagal masuk: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Masuk";
+      }
+    });
+
+    function enterDashboard() {
+      if (!currentAccount) return;
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("dashboardView").classList.remove("hidden");
+
+      document.getElementById("accountHeaderTitle").textContent = currentAccount.accountName;
+      document.getElementById("dropdownName").textContent = currentAccount.accountName;
+      document.getElementById("dropdownEmail").textContent = currentAccount.email;
+
+      transactions = loadTransactionsLocal();
+      renderAll();
+    }
+
+    function logoutAccount() {
+      document.getElementById("accountDropdown").classList.add("hidden");
+      localStorage.removeItem(SESSION_KEY);
+      currentAccount = null;
+      transactions = [];
+      document.getElementById("dashboardView").classList.add("hidden");
+      document.getElementById("authView").classList.remove("hidden");
+      showToast("Anda telah keluar dari akun.");
+    }
+
+    document.getElementById("menuToggleBtn").addEventListener("click", function (e) {
+      e.stopPropagation();
+      document.getElementById("accountDropdown").classList.toggle("hidden");
+    });
+
+    document.addEventListener("click", function () {
+      document.getElementById("accountDropdown")?.classList.add("hidden");
+    });
+
+    function openTxModal(type) {
+      document.getElementById("txType").value = type;
+      document.getElementById("txForm").reset();
+      document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
+
+      const titleEl = document.getElementById("modalTitle");
+      const btnEl = document.getElementById("modalSubmitBtn");
+
+      if (type === "in") {
+        titleEl.textContent = "Catat Uang Masuk";
+        titleEl.className = "modal-title in";
+        btnEl.className = "modal-submit in";
+      } else {
+        titleEl.textContent = "Catat Uang Keluar";
+        titleEl.className = "modal-title out";
+        btnEl.className = "modal-submit out";
+      }
+
+      document.getElementById("txModal").classList.remove("hidden");
+      document.getElementById("txDesc").focus();
+    }
+
+    function closeTxModal() {
+      document.getElementById("txModal").classList.add("hidden");
+    }
+
+    document.getElementById("txForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (!currentAccount) return;
+
+      const type = document.getElementById("txType").value;
+      const description = document.getElementById("txDesc").value.trim();
+      const category = document.getElementById("txCategory").value.trim();
+      const amount = Number(document.getElementById("txAmount").value);
+      const tx_date = document.getElementById("txDate").value;
+
+      if (!description || !amount || amount <= 0 || !tx_date) return;
+
+      const newTx = {
+        id: "tx_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        user_id: currentAccount.id,
+        type,
+        description,
+        category: category || "",
+        amount,
+        tx_date,
+        created_at: new Date().toISOString()
+      };
+
+      transactions.unshift(newTx);
+      saveTransactionsLocal();
+      renderAll();
+      closeTxModal();
+      showToast(type === "in" ? "Uang masuk tercatat." : "Uang keluar tercatat.");
+
+      if (getSheetUrl() && currentAccount.mode === "sheet") {
+        try {
+          await callSheetApi({
+            action: "add_transaction",
+            transaction: newTx
+          });
+        } catch (err) {
+          showToast("Tersimpan lokal, gagal kirim ke Sheet: " + err.message);
+        }
+      }
+    });
+
+    async function deleteTx(id) {
+      if (!confirm("Hapus transaksi ini?")) return;
+      transactions = transactions.filter((item) => item.id !== id);
+      saveTransactionsLocal();
+      renderAll();
+      showToast("Transaksi dihapus.");
+
+      if (getSheetUrl() && currentAccount?.mode === "sheet") {
+        try {
+          await callSheetApi({
+            action: "delete_transaction",
+            id,
+            user_id: currentAccount.id
+          });
+        } catch (err) {
+          showToast("Gagal hapus di Sheet: " + err.message);
+        }
+      }
+    }
+
+    async function clearAllTransactions() {
+      document.getElementById("accountDropdown").classList.add("hidden");
+      if (!confirm("Hapus SEMUA riwayat transaksi pada akun ini?")) return;
+      transactions = [];
+      saveTransactionsLocal();
+      renderAll();
+      showToast("Semua transaksi dihapus.");
+
+      if (getSheetUrl() && currentAccount?.mode === "sheet") {
+        try {
+          await callSheetApi({
+            action: "clear_transactions",
+            user_id: currentAccount.id
+          });
+        } catch (err) {
+          showToast("Gagal bersihkan di Sheet: " + err.message);
+        }
+      }
+    }
+
+    async function syncWithSheet(showMsg = true) {
+      if (!currentAccount) return;
+      if (!getSheetUrl() || currentAccount.mode !== "sheet") {
+        renderAll();
+        if (showMsg) showToast("Mode lokal aktif (belum terhubung Sheet).");
+        return;
+      }
+
+      const btn = document.getElementById("btnSyncNow");
+      if (btn) btn.disabled = true;
+
+      try {
+        const res = await callSheetApi({
+          action: "get_transactions",
+          user_id: currentAccount.id
+        });
+        transactions = res.transactions || [];
+        saveTransactionsLocal();
+        renderAll();
+        if (showMsg) showToast("Data tersinkronkan dengan Google Sheets.");
+      } catch (err) {
+        if (showMsg) showToast("Gagal sinkron: " + err.message);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function setFilter(filter) {
+      activeFilter = filter;
+      document.getElementById("tabAll").classList.toggle("active", filter === "all");
+      document.getElementById("tabIn").classList.toggle("active", filter === "in");
+      document.getElementById("tabOut").classList.toggle("active", filter === "out");
+      renderTransactions();
+    }
+
+    function renderSummary() {
+      const totalIn = transactions
+        .filter((t) => t.type === "in")
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+      const totalOut = transactions
+        .filter((t) => t.type === "out")
+        .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
+      const balance = totalIn - totalOut;
+
+      document.getElementById("totalInDisplay").textContent = formatRupiah(totalIn);
+      document.getElementById("totalOutDisplay").textContent = formatRupiah(totalOut);
+      document.getElementById("balanceDisplay").textContent = formatRupiah(balance);
+    }
+
+    function renderTransactions() {
+      const container = document.getElementById("txListContainer");
+      const badge = document.getElementById("txCountBadge");
+
+      const filtered = transactions.filter((t) => {
+        if (activeFilter === "all") return true;
+        return t.type === activeFilter;
+      });
+
+      badge.textContent = filtered.length + " transaksi";
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="empty-state">Belum ada transaksi tercatat.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((t) => {
+          const isIn = t.type === "in";
+          const sign = isIn ? "+" : "−";
+          const metaParts = [t.tx_date || "-"];
+          if (t.category) metaParts.push(t.category);
+
+          return `
+            <div class="tx-item">
+              <div class="tx-left">
+                <div class="tx-dot ${t.type}">${sign}</div>
+                <div class="tx-info">
+                  <div class="tx-desc">${escapeHtml(t.description)}</div>
+                  <div class="tx-meta">${escapeHtml(metaParts.join(" • "))}</div>
+                </div>
+              </div>
+              <div class="tx-right">
+                <div class="tx-nominal ${t.type}">${sign} ${formatRupiah(t.amount)}</div>
+                <button type="button" class="btn-del-tx" onclick="deleteTx('${t.id}')">Hapus</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAll() {
+      renderSummary();
+      renderTransactions();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function exportCSV() {
+      document.getElementById("accountDropdown").classList.add("hidden");
+      const rows = [["Tanggal", "Jenis", "Keterangan", "Kategori", "Nominal"]];
+      transactions.forEach((t) => {
+        rows.push([
+          t.tx_date || "",
+          t.type === "in" ? "Masuk" : "Keluar",
+          t.description || "",
+          t.category || "",
+          Number(t.amount) || 0
+        ]);
+      });
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      downloadFile(csv, `${currentAccount?.accountName || "buku_kas"}.csv`, "text/csv;charset=utf-8;");
+    }
+
+    function exportJSON() {
+      document.getElementById("accountDropdown").classList.add("hidden");
+      const payload = JSON.stringify(
+        { account: currentAccount, exportedAt: new Date().toISOString(), transactions },
+        null,
+        2
+      );
+      downloadFile(payload, `${currentAccount?.accountName || "buku_kas"}.json`, "application/json");
+    }
+
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Inisialisasi saat halaman dimuat
+    updateAuthSyncBadge();
+    try {
+      const savedSession = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+      if (savedSession) {
+        currentAccount = savedSession;
+        enterDashboard();
+        if (getSheetUrl() && currentAccount.mode === "sheet") {
+          syncWithSheet(false);
+        }
+      }
+    } catch (e) {
+      // Abaikan jika sesi rusak
+    }
+  </script>
+</body>
+</html>
