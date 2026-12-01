@@ -26,7 +26,7 @@
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
 
-    * {
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
@@ -99,6 +99,10 @@
       padding: 6px 10px;
       border-radius: 10px;
       cursor: pointer;
+    }
+
+    .btn-gear-url:hover {
+      background: #f1f5f9;
     }
 
     .auth-tabs {
@@ -767,7 +771,6 @@
           </button>
         </div>
 
-        <!-- Switch Tombol Masuk & Daftar -->
         <div class="auth-tabs">
           <button type="button" id="authTabLogin" class="auth-tab-btn active" onclick="switchAuthTab('login')">
             Masuk
@@ -858,12 +861,10 @@
 
     <!-- HALAMAN UTAMA (DASHBOARD) -->
     <div id="dashboardView" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
-      <!-- Judul Besar Nama Akun -->
       <header class="header-card">
         <h1 id="accountHeaderTitle" class="account-big-title">Nama Akun</h1>
       </header>
 
-      <!-- Kartu Ringkasan Total Uang Masuk & Keluar -->
       <section class="summary-grid">
         <div class="summary-box in">
           <div class="summary-label">TOTAL UANG MASUK</div>
@@ -875,7 +876,6 @@
         </div>
       </section>
 
-      <!-- Tombol Catat Uang Masuk & Catat Uang Keluar -->
       <section class="action-grid">
         <button type="button" class="action-btn in" onclick="openTxModal('in')">
           <span>+</span> Catat Uang Masuk
@@ -885,7 +885,6 @@
         </button>
       </section>
 
-      <!-- Kartu Sinkronkan & Menu Akun -->
       <section class="sync-card">
         <div class="balance-pill">
           <span>Sisa Saldo Kas</span>
@@ -901,7 +900,6 @@
           </button>
         </div>
 
-        <!-- Dropdown Menu -->
         <div id="accountDropdown" class="dropdown-menu hidden">
           <div class="dropdown-header">
             <p id="dropdownName">Nama Akun</p>
@@ -925,7 +923,6 @@
         </div>
       </section>
 
-      <!-- Bagian Bawah: Semua Transaksi & Tombol Filter -->
       <section class="tx-card">
         <div class="tx-top-bar">
           <div class="tx-title-row">
@@ -1019,7 +1016,7 @@
       </div>
 
       <div class="help-box">
-        Masukkan <b>Project URL</b> dan <b>Anon Public Key</b> dari proyek gratis Supabase Anda. Setelah terisi, setiap pendaftar baru dan seluruh transaksinya tersimpan otomatis secara multi-pengguna di cloud.
+        Masukkan <b>Project URL</b> dan <b>Publishable / Anon Key</b> dari proyek Supabase Anda. Setelah terisi, akun dan transaksi tersimpan di cloud.
       </div>
 
       <form id="cloudConfigForm">
@@ -1034,12 +1031,12 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="sbAnonInput">Supabase Anon Public Key</label>
+          <label class="form-label" for="sbAnonInput">Supabase Publishable / Anon Key</label>
           <input
             type="text"
             id="sbAnonInput"
             class="form-input"
-            placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            placeholder="sb_publishable_... atau eyJ..."
           />
         </div>
 
@@ -1051,10 +1048,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // ============================================================
-    // KONFIGURASI DEFAULT SUPABASE (OPSIONAL: ISI LANGSUNG DI SINI
-    // AGAR PENGGUNA PUBLIK TIDAK PERLU MENGISI MANUAL)
-    // ============================================================
     const DEFAULT_SUPABASE_URL = "https://pssubgwmzzsrcerarfva.supabase.co";
     const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_MGhyJUgd1l8QMsntF_KpQ_tI4c-U";
 
@@ -1069,14 +1062,14 @@
     let activeFilter = "all";
 
     function getSupabaseCreds() {
-      const url = (localStorage.getItem(SB_URL_STORAGE) || DEFAULT_SUPABASE_URL).trim();
-      const key = (localStorage.getItem(SB_KEY_STORAGE) || DEFAULT_SUPABASE_ANON_KEY).trim();
+      const url = (localStorage.getItem(SB_URL_STORAGE) || DEFAULT_SUPABASE_URL || "").trim();
+      const key = (localStorage.getItem(SB_KEY_STORAGE) || DEFAULT_SUPABASE_ANON_KEY || "").trim();
       return { url, key };
     }
 
     function initSupabase() {
       const { url, key } = getSupabaseCreds();
-      if (url && key && window.supabase) {
+      if (url && key && window.supabase && typeof window.supabase.createClient === "function") {
         supabaseClient = window.supabase.createClient(url, key);
       } else {
         supabaseClient = null;
@@ -1086,12 +1079,13 @@
 
     function updateAuthSyncBadge() {
       const indicator = document.getElementById("authSyncIndicator");
+      if (!indicator) return;
       if (supabaseClient) {
         indicator.classList.add("connected");
         indicator.innerHTML = '<span>Database Cloud Supabase</span><span style="font-weight:800;">● Aktif</span>';
       } else {
         indicator.classList.remove("connected");
-        indicator.innerHTML = '<span>Penyimpanan Lokal (Belum Cloud)</span><span style="font-weight:800;">● Lokal</span>';
+        indicator.innerHTML = '<span>Penyimpanan Lokal (Belum Cloud)</span><span style="font-weight:800;">● Offline</span>';
       }
     }
 
@@ -1102,7 +1096,7 @@
     }
 
     function getTxStorageKey(account) {
-      const safeId = (account.id || account.email || account.accountName)
+      const safeId = (account.id || account.email || account.accountName || "default")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "_");
       return "kas_app_tx_v3_" + safeId;
@@ -1138,6 +1132,54 @@
       localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(users));
     }
 
+    function saveTransactionsLocal() {
+      if (!currentAccount) return;
+      localStorage.setItem(getTxStorageKey(currentAccount), JSON.stringify(transactions));
+    }
+
+    function loadTransactionsLocal() {
+      if (!currentAccount) return [];
+      try {
+        return JSON.parse(localStorage.getItem(getTxStorageKey(currentAccount)) || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function openCloudConfigModal() {
+      const { url, key } = getSupabaseCreds();
+      document.getElementById("sbUrlInput").value = url;
+      document.getElementById("sbAnonInput").value = key;
+      document.getElementById("cloudConfigModal").classList.remove("hidden");
+      document.getElementById("accountDropdown")?.classList.add("hidden");
+    }
+
+    function closeCloudConfigModal() {
+      document.getElementById("cloudConfigModal").classList.add("hidden");
+    }
+
+    document.getElementById("cloudConfigForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const url = document.getElementById("sbUrlInput").value.trim();
+      const key = document.getElementById("sbAnonInput").value.trim();
+
+      if (url) {
+        localStorage.setItem(SB_URL_STORAGE, url);
+      } else {
+        localStorage.removeItem(SB_URL_STORAGE);
+      }
+
+      if (key) {
+        localStorage.setItem(SB_KEY_STORAGE, key);
+      } else {
+        localStorage.removeItem(SB_KEY_STORAGE);
+      }
+
+      initSupabase();
+      closeCloudConfigModal();
+      showToast(supabaseClient ? "Koneksi Cloud Supabase aktif!" : "Konfigurasi disimpan (mode lokal).");
+    });
+
     // DAFTAR AKUN BARU
     document.getElementById("registerForm").addEventListener("submit", async function (e) {
       e.preventDefault();
@@ -1161,58 +1203,7 @@
 
           if (existingAcc) {
             showToast("Nama akun sudah digunakan, pilih nama lain.");
-            btn.disabled = false;
-            btn.textContent = "Daftar & Buka Buku Kas";
             return;
           }
 
-          const { data: authData, error: authError } = await supabaseClient.auth.signUp({
-            email,
-            password,
-            options: {
-              data: { account_name: accountName }
-            }
-          });
-
-          if (authError) {
-            throw new Error(authError.message);
-          }
-
-          const userId = authData.user ? authData.user.id : null;
-          if (!userId) {
-            throw new Error("Gagal membuat ID akun.");
-          }
-
-          const { error: profileError } = await supabaseClient.from("accounts").insert({
-            id: userId,
-            account_name: accountName,
-            email: email
-          });
-
-          if (profileError) {
-            throw new Error(profileError.message);
-          }
-
-          currentAccount = {
-            id: userId,
-            accountName,
-            email,
-            mode: "cloud"
-          };
-          localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
-          transactions = [];
-          saveTransactionsLocal();
-
-          if (!authData.session) {
-            showToast("Akun terdaftar! Cek email konfirmasi atau langsung Masuk.");
-            switchAuthTab("login");
-          } else {
-            showToast("Pendaftaran berhasil! Selamat datang.");
-            enterDashboard();
-          }
-        } else {
-          const users = getLocalUsers();
-          const duplicate = users.some(
-            (u) =>
-              u.email.toLowerCase() === email ||
-              u.accountName.toLowerCase() === accountName.toLowerCase()
+          const { data: authData, error: authError
