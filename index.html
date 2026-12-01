@@ -984,12 +984,11 @@
         <div class="form-group">
           <label class="form-label" for="txAmount">Nominal (Rp)</label>
           <input
-            type="number"
+            type="text"
+            inputmode="numeric"
             id="txAmount"
             class="form-input"
-            placeholder="Contoh: 1500000"
-            min="1"
-            step="any"
+            placeholder="Contoh: Rp 1.500.000"
             required
           />
         </div>
@@ -1094,6 +1093,23 @@
       const prefix = value < 0 ? "-Rp " : "Rp ";
       return prefix + Math.abs(value).toLocaleString("id-ID");
     }
+
+    function parseRupiahInput(str) {
+      const digits = String(str || "").replace(/\D/g, "");
+      return digits ? Number(digits) : 0;
+    }
+
+    function formatInputRupiah(num) {
+      const cleanNum = Math.abs(Number(num) || 0);
+      if (!cleanNum) return "";
+      return "Rp " + cleanNum.toLocaleString("id-ID");
+    }
+
+    const txAmountInput = document.getElementById("txAmount");
+    txAmountInput.addEventListener("input", function () {
+      const rawValue = parseRupiahInput(this.value);
+      this.value = rawValue > 0 ? formatInputRupiah(rawValue) : "";
+    });
 
     function getTxStorageKey(account) {
       const safeId = (account.id || account.email || account.accountName || "default")
@@ -1376,10 +1392,13 @@
       const type = document.getElementById("txType").value;
       const description = document.getElementById("txDesc").value.trim();
       const category = document.getElementById("txCategory").value.trim();
-      const amount = Number(document.getElementById("txAmount").value);
+      const amount = parseRupiahInput(document.getElementById("txAmount").value);
       const tx_date = document.getElementById("txDate").value;
 
-      if (!description || !amount || amount <= 0 || !tx_date) return;
+      if (!description || !amount || amount <= 0 || !tx_date) {
+        showToast("Pastikan keterangan, nominal, dan tanggal sudah diisi.");
+        return;
+      }
 
       const newTx = {
         id: "tx_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
