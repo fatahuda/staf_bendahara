@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Aplikasi Pencatatan Kas & Keuangan</title>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -908,7 +909,7 @@
             ⚙️ Pengaturan Google Sheets
           </button>
           <button type="button" class="dropdown-item" onclick="exportCSV()">
-            📄 Ekspor Excel (CSV)
+            📊 Ekspor Excel (.xlsx)
           </button>
           <button type="button" class="dropdown-item" onclick="exportJSON()">
             💾 Cadangkan Data (JSON)
@@ -1592,41 +1593,36 @@
 
       sorted.forEach((t) => {
         const amt = Number(t.amount) || 0;
-        if (t.type === "in") {
-          totalIn += amt;
-        } else if (t.type === "out") {
-          totalOut += amt;
-        }
+        if (t.type === "in") totalIn += amt;
+        else if (t.type === "out") totalOut += amt;
       });
 
       const finalBalance = totalIn - totalOut;
-      const sep = ";";
-      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 
-      const lines = [
-        [esc(`LAPORAN ${accountTitle}`)].join(sep),
-        [esc("Nama Buku Kas"), esc(accountTitle)].join(sep),
-        [esc("Email Akun"), esc(accountEmail)].join(sep),
-        [esc("Tanggal Cetak"), esc(new Date().toLocaleDateString("id-ID"))].join(sep),
-        "",
-        [esc("RINGKASAN SALDO"), esc("Nominal (Rp)")].join(sep),
-        [esc("Total Uang Masuk"), esc(totalIn)].join(sep),
-        [esc("Total Uang Keluar"), esc(totalOut)].join(sep),
-        [esc("Sisa Saldo Akhir"), esc(finalBalance)].join(sep),
-        "",
+      const sheetRows = [
+        [`LAPORAN ${accountTitle}`],
+        ["Nama Buku Kas", accountTitle],
+        ["Email Akun", accountEmail],
+        ["Tanggal Cetak", new Date().toLocaleDateString("id-ID")],
+        [],
+        ["RINGKASAN SALDO", "Nominal (Rp)"],
+        ["Total Uang Masuk", totalIn],
+        ["Total Uang Keluar", totalOut],
+        ["Sisa Saldo Akhir", finalBalance],
+        [],
         [
-          esc("No"),
-          esc("Tanggal"),
-          esc("Uraian / Keterangan"),
-          esc("Kategori"),
-          esc("Uang Masuk (Rp)"),
-          esc("Uang Keluar (Rp)"),
-          esc("Saldo Berjalan (Rp)")
-        ].join(sep)
+          "No",
+          "Tanggal",
+          "Uraian / Keterangan",
+          "Kategori",
+          "Uang Masuk (Rp)",
+          "Uang Keluar (Rp)",
+          "Saldo Berjalan (Rp)"
+        ]
       ];
 
       if (sorted.length === 0) {
-        lines.push([esc("1"), esc("-"), esc("Belum ada transaksi tercatat"), esc("-"), esc(0), esc(0), esc(0)].join(sep));
+        sheetRows.push([1, "-", "Belum ada transaksi tercatat", "-", 0, 0, 0]);
       } else {
         sorted.forEach((t, idx) => {
           const amt = Number(t.amount) || 0;
@@ -1634,35 +1630,64 @@
           const keluar = t.type === "out" ? amt : 0;
           runningBalance += masuk - keluar;
 
-          lines.push(
-            [
-              esc(idx + 1),
-              esc(t.tx_date || "-"),
-              esc(t.description || ""),
-              esc(t.category || "-"),
-              esc(masuk),
-              esc(keluar),
-              esc(runningBalance)
-            ].join(sep)
-          );
+          sheetRows.push([
+            idx + 1,
+            t.tx_date || "-",
+            t.description || "",
+            t.category || "-",
+            masuk,
+            keluar,
+            runningBalance
+          ]);
         });
       }
 
-      lines.push(
-        [
-          esc(""),
-          esc(""),
-          esc("TOTAL"),
-          esc(""),
-          esc(totalIn),
-          esc(totalOut),
-          esc(finalBalance)
-        ].join(sep)
-      );
+      sheetRows.push(["", "", "TOTAL", "", totalIn, totalOut, finalBalance]);
 
-      const csvContent = "\uFEFF" + lines.join("\r\n");
-      const safeFileName = accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
-      downloadFile(csvContent, `LPJ_${safeFileName}.csv`, "text/csv;charset=utf-8;");
+      const safeFileName =
+        accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
+
+      if (typeof XLSX !== "undefined") {
+        const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+        ws["!cols"] = [
+          { wch: 6 },
+          { wch: 14 },
+          { wch: 34 },
+          { wch: 16 },
+          { wch: 18 },
+          { wch: 18 },
+          { wch: 20 }
+        ];
+
+        const rpFormat = '"Rp "#,##0;-"Rp "#,##0;"Rp "0"';
+        const summaryAmountCells = ["B7", "B8", "B9"];
+        summaryAmountCells.forEach((ref) => {
+          if (ws[ref] && typeof ws[ref].v === "number") {
+            ws[ref].z = rpFormat;
+          }
+        });
+
+        const tableStartRowIndex = 11; // baris ke-12 (0-based index 11)
+        const lastRowIndex = sheetRows.length - 1;
+        for (let r = tableStartRowIndex; r <= lastRowIndex; r++) {
+          [4, 5, 6].forEach((c) => {
+            const cellRef = XLSX.utils.encode_cell({ r, c });
+            if (ws[cellRef] && typeof ws[cellRef].v === "number") {
+              ws[cellRef].z = rpFormat;
+            }
+          });
+        }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "LPJ");
+        XLSX.writeFile(wb, `LPJ_${safeFileName}.xlsx`);
+        showToast("File Excel (.xlsx) berhasil diunduh.");
+        return;
+      }
+
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csvFallback = "\uFEFF" + sheetRows.map((r) => r.map(esc).join(",")).join("\r\n");
+      downloadFile(csvFallback, `LPJ_${safeFileName}.csv`, "text/csv;charset=utf-8;");
       showToast("File laporan berhasil diunduh.");
     }
 
