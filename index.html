@@ -790,7 +790,7 @@
               type="text"
               id="loginIdentifier"
               class="form-input"
-              placeholder="Contoh: Kas MA Qodiriyah / email@gmail.com"
+              placeholder="Contoh: staf_bendahara / email@gmail.com"
               required
             />
           </div>
@@ -812,7 +812,7 @@
         <!-- FORM DAFTAR -->
         <form id="registerForm" class="hidden">
           <h1 class="auth-title">Daftar Akun Baru</h1>
-          <p class="auth-sub">Nama akun akan tampil sebagai judul besar di buku kas Anda.</p>
+          <p class="auth-sub">Nama akun akan tampil sebagai judul besar di buku kas dan laporan Anda.</p>
 
           <div class="form-group">
             <label class="form-label" for="regAccountName">Nama Akun (Judul Buku Kas)</label>
@@ -820,7 +820,7 @@
               type="text"
               id="regAccountName"
               class="form-input"
-              placeholder="Contoh: Kas MA Qodiriyah"
+              placeholder="Contoh: staf_bendahara"
               required
             />
           </div>
@@ -1574,23 +1574,100 @@
     }
 
     function exportCSV() {
-      document.getElementById("accountDropdown").classList.add("hidden");
-      const rows = [["Tanggal", "Jenis", "Keterangan", "Kategori", "Nominal"]];
-      transactions.forEach((t) => {
-        rows.push([
-          t.tx_date || "",
-          t.type === "in" ? "Masuk" : "Keluar",
-          t.description || "",
-          t.category || "",
-          Number(t.amount) || 0
-        ]);
+      document.getElementById("accountDropdown")?.classList.add("hidden");
+
+      const accountTitle = currentAccount?.accountName || "Buku Kas";
+      const accountEmail = currentAccount?.email || "-";
+
+      const sorted = [...transactions].sort((a, b) => {
+        const dA = String(a.tx_date || "");
+        const dB = String(b.tx_date || "");
+        if (dA !== dB) return dA.localeCompare(dB);
+        return String(a.created_at || "").localeCompare(String(b.created_at || ""));
       });
-      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-      downloadFile(csv, `${currentAccount?.accountName || "buku_kas"}.csv`, "text/csv;charset=utf-8;");
+
+      let totalIn = 0;
+      let totalOut = 0;
+      let runningBalance = 0;
+
+      sorted.forEach((t) => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === "in") {
+          totalIn += amt;
+        } else if (t.type === "out") {
+          totalOut += amt;
+        }
+      });
+
+      const finalBalance = totalIn - totalOut;
+      const sep = ";";
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+
+      const lines = [
+        [esc(`LAPORAN ${accountTitle}`)].join(sep),
+        [esc("Nama Buku Kas"), esc(accountTitle)].join(sep),
+        [esc("Email Akun"), esc(accountEmail)].join(sep),
+        [esc("Tanggal Cetak"), esc(new Date().toLocaleDateString("id-ID"))].join(sep),
+        "",
+        [esc("RINGKASAN SALDO"), esc("Nominal (Rp)")].join(sep),
+        [esc("Total Uang Masuk"), esc(totalIn)].join(sep),
+        [esc("Total Uang Keluar"), esc(totalOut)].join(sep),
+        [esc("Sisa Saldo Akhir"), esc(finalBalance)].join(sep),
+        "",
+        [
+          esc("No"),
+          esc("Tanggal"),
+          esc("Uraian / Keterangan"),
+          esc("Kategori"),
+          esc("Uang Masuk (Rp)"),
+          esc("Uang Keluar (Rp)"),
+          esc("Saldo Berjalan (Rp)")
+        ].join(sep)
+      ];
+
+      if (sorted.length === 0) {
+        lines.push([esc("1"), esc("-"), esc("Belum ada transaksi tercatat"), esc("-"), esc(0), esc(0), esc(0)].join(sep));
+      } else {
+        sorted.forEach((t, idx) => {
+          const amt = Number(t.amount) || 0;
+          const masuk = t.type === "in" ? amt : 0;
+          const keluar = t.type === "out" ? amt : 0;
+          runningBalance += masuk - keluar;
+
+          lines.push(
+            [
+              esc(idx + 1),
+              esc(t.tx_date || "-"),
+              esc(t.description || ""),
+              esc(t.category || "-"),
+              esc(masuk),
+              esc(keluar),
+              esc(runningBalance)
+            ].join(sep)
+          );
+        });
+      }
+
+      lines.push(
+        [
+          esc(""),
+          esc(""),
+          esc("TOTAL"),
+          esc(""),
+          esc(totalIn),
+          esc(totalOut),
+          esc(finalBalance)
+        ].join(sep)
+      );
+
+      const csvContent = "\uFEFF" + lines.join("\r\n");
+      const safeFileName = accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
+      downloadFile(csvContent, `LPJ_${safeFileName}.csv`, "text/csv;charset=utf-8;");
+      showToast("File laporan berhasil diunduh.");
     }
 
     function exportJSON() {
-      document.getElementById("accountDropdown").classList.add("hidden");
+      document.getElementById("accountDropdown")?.classList.add("hidden");
       const payload = JSON.stringify(
         { account: currentAccount, exportedAt: new Date().toISOString(), transactions },
         null,
