@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Aplikasi Pencatatan Kas & Keuangan</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f1f5f9;
@@ -1925,128 +1925,71 @@
       const safeAccountSlug =
         accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
       const fileName = `Laporan_${safeAccountSlug}_${options.mode}_${options.periodMode}.xlsx`;
-
-      const thinBorder = {
-        top: { style: "thin", color: { rgb: "94A3B8" } },
-        bottom: { style: "thin", color: { rgb: "94A3B8" } },
-        left: { style: "thin", color: { rgb: "94A3B8" } },
-        right: { style: "thin", color: { rgb: "94A3B8" } }
-      };
-
       const rpFormat = '"Rp "#,##0;-"Rp "#,##0;"Rp "0"';
 
-      const ws = XLSX.utils.aoa_to_sheet(sheetRows);
-      ws["!merges"] = [
-        { s: { r: 0, c: 2 }, e: { r: 0, c: 7 } },
-        { s: { r: 2, c: 1 }, e: { r: 2, c: 2 } },
-        { s: { r: 2, c: 3 }, e: { r: 2, c: 4 } },
-        { s: { r: 3, c: 1 }, e: { r: 3, c: 2 } },
-        { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
-        { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } },
-        { s: { r: 4, c: 3 }, e: { r: 4, c: 4 } },
-        { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } },
-        { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
-        { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
-        { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
-        { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
-        { s: { r: 9, c: 1 }, e: { r: 9, c: 3 } }
-      ];
+      if (typeof XLSX !== "undefined" && XLSX.utils && typeof XLSX.writeFile === "function") {
+        const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+        ws["!merges"] = [
+          { s: { r: 0, c: 2 }, e: { r: 0, c: 7 } },
+          { s: { r: 2, c: 1 }, e: { r: 2, c: 2 } },
+          { s: { r: 2, c: 3 }, e: { r: 2, c: 4 } },
+          { s: { r: 3, c: 1 }, e: { r: 3, c: 2 } },
+          { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
+          { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } },
+          { s: { r: 4, c: 3 }, e: { r: 4, c: 4 } },
+          { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } },
+          { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
+          { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
+          { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
+          { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
+          { s: { r: 9, c: 1 }, e: { r: 9, c: 3 } }
+        ];
 
-      ws["!cols"] = [
-        { wch: 4 },
-        { wch: 7 },
-        { wch: 15 },
-        { wch: 34 },
-        { wch: 16 },
-        { wch: 19 },
-        { wch: 19 },
-        { wch: 21 }
-      ];
+        ws["!cols"] = [
+          { wch: 4 },
+          { wch: 7 },
+          { wch: 15 },
+          { wch: 34 },
+          { wch: 16 },
+          { wch: 19 },
+          { wch: 19 },
+          { wch: 21 }
+        ];
 
-      // Terapkan border ke blok identitas & ringkasan saldo (baris 2..9, kolom 1..4)
-      for (let r = 2; r <= 9; r++) {
-        for (let c = 1; c <= 4; c++) {
-          const ref = XLSX.utils.encode_cell({ r, c });
-          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
-          const isHeaderRow = r === 6;
-          const isBoldLabel = c === 1 || r === 9;
-          ws[ref].s = {
-            border: thinBorder,
-            font: {
-              bold: isHeaderRow || isBoldLabel,
-              sz: 10,
-              color: { rgb: isHeaderRow ? "FFFFFF" : "0F172A" }
-            },
-            fill: isHeaderRow ? { fgColor: { rgb: "1E293B" } } : undefined,
-            alignment: {
-              horizontal: r === 6 && c === 4 ? "right" : "left",
-              vertical: "center"
-            }
-          };
-        }
-      }
-
-      // Format Rupiah pada nilai ringkasan saldo (baris 7, 8, 9 -> sel E8, E9, E10)
-      [7, 8, 9].forEach((r) => {
-        const ref = XLSX.utils.encode_cell({ r, c: 4 });
-        if (ws[ref]) {
-          ws[ref].t = "n";
-          ws[ref].z = rpFormat;
-          ws[ref].s = {
-            border: thinBorder,
-            numFmt: rpFormat,
-            font: { bold: r === 9, sz: 10, color: { rgb: "0F172A" } },
-            alignment: { horizontal: "right", vertical: "center" }
-          };
-        }
-      });
-
-      // Terapkan border & format Rupiah pada tabel rincian (baris 11 s/d baris Total)
-      const headerRowIdx = 11;
-      const totalRowIdx = sheetRows.length - 1;
-
-      for (let r = headerRowIdx; r <= totalRowIdx; r++) {
-        const isHeader = r === headerRowIdx;
-        const isTotal = r === totalRowIdx;
-
-        for (let c = 1; c <= 7; c++) {
-          const ref = XLSX.utils.encode_cell({ r, c });
-          if (!ws[ref]) ws[ref] = { t: "s", v: "" };
-
-          const isMoneyCol = c >= 5 && c <= 7;
-          const cellObj = ws[ref];
-
-          if (!isHeader && isMoneyCol) {
-            cellObj.t = "n";
-            cellObj.z = rpFormat;
+        ["E8", "E9", "E10"].forEach((ref) => {
+          if (ws[ref]) {
+            ws[ref].t = "n";
+            ws[ref].z = rpFormat;
           }
+        });
 
-          let align = "left";
-          if (isHeader) align = "center";
-          else if (c === 1 || c === 2 || c === 4) align = "center";
-          else if (isMoneyCol) align = "right";
-          else if (isTotal && c === 3) align = "right";
-
-          cellObj.s = {
-            border: thinBorder,
-            numFmt: !isHeader && isMoneyCol ? rpFormat : undefined,
-            font: {
-              bold: isHeader || isTotal,
-              sz: 10,
-              color: { rgb: isHeader ? "FFFFFF" : "0F172A" }
-            },
-            fill: isHeader
-              ? { fgColor: { rgb: "1E293B" } }
-              : isTotal
-                ? { fgColor: { rgb: "E2E8F0" } }
-                : undefined,
-            alignment: { horizontal: align, vertical: "center" }
-          };
+        for (let r = 12; r < sheetRows.length; r++) {
+          [5, 6, 7].forEach((c) => {
+            const ref = XLSX.utils.encode_cell({ r, c });
+            if (ws[ref]) {
+              ws[ref].t = "n";
+              ws[ref].z = rpFormat;
+            }
+          });
         }
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+        XLSX.writeFile(wb, fileName);
+        showToast("File Excel (.xlsx) berhasil diunduh.");
+        return;
       }
 
-      XLSX.writeFile(XLSX.utils.book_append_sheet(XLSX.utils.book_new(), ws, "Laporan"), fileName);
-      showToast("File Excel (.xlsx) berhasil diunduh.");
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csvFallback = "\uFEFF" + sheetRows.map((r) => r.map(esc).join(",")).join("\r\n");
+      const blob = new Blob([csvFallback], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName.replace(/\.xlsx$/i, ".csv");
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Pustaka Excel offline, file CSV diunduh sebagai cadangan.");
     }
 
     function exportJSON() {
