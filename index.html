@@ -740,6 +740,63 @@
       line-height: 1.5;
     }
 
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .radio-card input {
+      accent-color: var(--blue-btn);
+    }
+
+    .period-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 11px;
+      margin-bottom: 12px;
+    }
+
+    .period-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .period-tab-btn.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .date-range-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -791,7 +848,7 @@
               type="text"
               id="loginIdentifier"
               class="form-input"
-              placeholder="Contoh: staf_bendahara / email@gmail.com"
+              placeholder="Contoh: Staf Bendahara / email@gmail.com"
               required
             />
           </div>
@@ -821,7 +878,7 @@
               type="text"
               id="regAccountName"
               class="form-input"
-              placeholder="Contoh: staf_bendahara"
+              placeholder="Contoh: Staf Bendahara"
               required
             />
           </div>
@@ -908,8 +965,8 @@
           <button type="button" class="dropdown-item" onclick="openSheetConfigModal()">
             ⚙️ Pengaturan Google Sheets
           </button>
-          <button type="button" class="dropdown-item" onclick="exportCSV()">
-            📊 Ekspor Excel (.xlsx)
+          <button type="button" class="dropdown-item" onclick="openExportModal()">
+            📊 Download Laporan Excel (.xlsx)
           </button>
           <button type="button" class="dropdown-item" onclick="exportJSON()">
             💾 Cadangkan Data (JSON)
@@ -1006,6 +1063,79 @@
     </div>
   </div>
 
+  <!-- MODAL DOWNLOAD LAPORAN EXCEL -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" style="color:var(--text);">Download Laporan Excel</h3>
+        <button type="button" class="btn-close-modal" onclick="closeExportModal()">✕</button>
+      </div>
+
+      <form id="exportForm">
+        <div class="form-group">
+          <span class="form-label">Jenis Laporan</span>
+          <div class="radio-group">
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="all" checked onchange="onExportOptionChange()" />
+              <span>Semua transaksi</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="range" onchange="onExportOptionChange()" />
+              <span>Semua transaksi dengan rentang waktu</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="in" onchange="onExportOptionChange()" />
+              <span>Total uang masuk</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="exportMode" value="out" onchange="onExportOptionChange()" />
+              <span>Total uang keluar</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="periodFilterSection" class="form-group hidden">
+          <span class="form-label">Filter Waktu</span>
+          <div class="period-tabs" id="periodTabs">
+            <button type="button" id="periodTabDay" class="period-tab-btn active" onclick="setPeriodMode('day')">
+              Hari
+            </button>
+            <button type="button" id="periodTabMonth" class="period-tab-btn" onclick="setPeriodMode('month')">
+              Bulan
+            </button>
+            <button type="button" id="periodTabAllTime" class="period-tab-btn hidden" onclick="setPeriodMode('all_time')">
+              Semua Waktu
+            </button>
+          </div>
+
+          <div id="dayRangeInputs" class="date-range-grid">
+            <div>
+              <label class="form-label" for="expStartDate">Dari Tanggal</label>
+              <input type="date" id="expStartDate" class="form-input" />
+            </div>
+            <div>
+              <label class="form-label" for="expEndDate">Sampai Tanggal</label>
+              <input type="date" id="expEndDate" class="form-input" />
+            </div>
+          </div>
+
+          <div id="monthRangeInputs" class="date-range-grid hidden">
+            <div>
+              <label class="form-label" for="expStartMonth">Dari Bulan</label>
+              <input type="month" id="expStartMonth" class="form-input" />
+            </div>
+            <div>
+              <label class="form-label" for="expEndMonth">Sampai Bulan</label>
+              <input type="month" id="expEndMonth" class="form-input" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary-full blue">Unduh File (.xlsx)</button>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL PENGATURAN GOOGLE SHEETS -->
   <div id="sheetConfigModal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -1037,10 +1167,6 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    // ============================================================
-    // TEMPEL URL WEB APP APPS SCRIPT ANDA DI SINI (BERAKHIRAN /exec)
-    // AGAR OTOMATIS TERHUBUNG DI SEMUA PERANGKAT
-    // ============================================================
     const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxk2DqsKcLzXzbz97w1YSSBwztz5cYQR2p03ZDDZNm82ID5StxWyc4bkrfNktP3lORG/exec";
 
     const GAS_URL_STORAGE = "kas_gas_webapp_url_v1";
@@ -1050,6 +1176,7 @@
     let currentAccount = null;
     let transactions = [];
     let activeFilter = "all";
+    let exportPeriodMode = "day";
 
     function getSheetUrl() {
       return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
@@ -1574,43 +1701,194 @@
         .replace(/"/g, "&quot;");
     }
 
-    function exportCSV() {
+    // MODAL & LOGIKA DOWNLOAD LAPORAN EXCEL (.xlsx)
+    function openExportModal() {
       document.getElementById("accountDropdown")?.classList.add("hidden");
+      const today = new Date().toISOString().slice(0, 10);
+      const thisMonth = today.slice(0, 7);
 
+      if (!document.getElementById("expStartDate").value) {
+        document.getElementById("expStartDate").value = today;
+      }
+      if (!document.getElementById("expEndDate").value) {
+        document.getElementById("expEndDate").value = today;
+      }
+      if (!document.getElementById("expStartMonth").value) {
+        document.getElementById("expStartMonth").value = thisMonth;
+      }
+      if (!document.getElementById("expEndMonth").value) {
+        document.getElementById("expEndMonth").value = thisMonth;
+      }
+
+      onExportOptionChange();
+      document.getElementById("exportModal").classList.remove("hidden");
+    }
+
+    function closeExportModal() {
+      document.getElementById("exportModal").classList.add("hidden");
+    }
+
+    function getSelectedExportMode() {
+      const checked = document.querySelector('input[name="exportMode"]:checked');
+      return checked ? checked.value : "all";
+    }
+
+    function onExportOptionChange() {
+      const mode = getSelectedExportMode();
+      const periodSection = document.getElementById("periodFilterSection");
+      const allTimeBtn = document.getElementById("periodTabAllTime");
+
+      if (mode === "all") {
+        periodSection.classList.add("hidden");
+        return;
+      }
+
+      periodSection.classList.remove("hidden");
+
+      if (mode === "range") {
+        allTimeBtn.classList.add("hidden");
+        if (exportPeriodMode === "all_time") {
+          setPeriodMode("day");
+        } else {
+          setPeriodMode(exportPeriodMode);
+        }
+      } else {
+        allTimeBtn.classList.remove("hidden");
+        setPeriodMode(exportPeriodMode);
+      }
+    }
+
+    function setPeriodMode(mode) {
+      exportPeriodMode = mode;
+      document.getElementById("periodTabDay").classList.toggle("active", mode === "day");
+      document.getElementById("periodTabMonth").classList.toggle("active", mode === "month");
+      document.getElementById("periodTabAllTime").classList.toggle("active", mode === "all_time");
+
+      document.getElementById("dayRangeInputs").classList.toggle("hidden", mode !== "day");
+      document.getElementById("monthRangeInputs").classList.toggle("hidden", mode !== "month");
+    }
+
+    function filterTransactionsByPeriod(list, mode, startDate, endDate, startMonth, endMonth) {
+      if (mode === "all_time") return list;
+
+      if (mode === "day") {
+        if (!startDate || !endDate) {
+          throw new Error("Silakan pilih tanggal awal dan tanggal akhir.");
+        }
+        const [minD, maxD] = startDate <= endDate ? [startDate, endDate] : [endDate, startDate];
+        return list.filter((t) => {
+          const d = String(t.tx_date || "").slice(0, 10);
+          return d && d >= minD && d <= maxD;
+        });
+      }
+
+      if (mode === "month") {
+        if (!startMonth || !endMonth) {
+          throw new Error("Silakan pilih bulan awal dan bulan akhir.");
+        }
+        const [minM, maxM] = startMonth <= endMonth ? [startMonth, endMonth] : [endMonth, startMonth];
+        return list.filter((t) => {
+          const m = String(t.tx_date || "").slice(0, 7);
+          return m && m >= minM && m <= maxM;
+        });
+      }
+
+      return list;
+    }
+
+    document.getElementById("exportForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      try {
+        const mode = getSelectedExportMode();
+        const startDate = document.getElementById("expStartDate").value;
+        const endDate = document.getElementById("expEndDate").value;
+        const startMonth = document.getElementById("expStartMonth").value;
+        const endMonth = document.getElementById("expEndMonth").value;
+
+        exportExcelReport({
+          mode,
+          periodMode: mode === "all" ? "all_time" : exportPeriodMode,
+          startDate,
+          endDate,
+          startMonth,
+          endMonth
+        });
+        closeExportModal();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    function exportExcelReport(options = { mode: "all", periodMode: "all_time" }) {
       const accountTitle = currentAccount?.accountName || "Buku Kas";
       const accountEmail = currentAccount?.email || "-";
+      const printDate = new Date().toLocaleDateString("id-ID");
 
-      const sorted = [...transactions].sort((a, b) => {
+      const sortedAll = [...transactions].sort((a, b) => {
         const dA = String(a.tx_date || "");
         const dB = String(b.tx_date || "");
         if (dA !== dB) return dA.localeCompare(dB);
         return String(a.created_at || "").localeCompare(String(b.created_at || ""));
       });
 
+      let filtered = filterTransactionsByPeriod(
+        sortedAll,
+        options.periodMode,
+        options.startDate,
+        options.endDate,
+        options.startMonth,
+        options.endMonth
+      );
+
+      if (options.mode === "in") {
+        filtered = filtered.filter((t) => t.type === "in");
+      } else if (options.mode === "out") {
+        filtered = filtered.filter((t) => t.type === "out");
+      }
+
+      let periodeLabel = "Semua Waktu";
+      if (options.periodMode === "day") {
+        const [minD, maxD] =
+          options.startDate <= options.endDate
+            ? [options.startDate, options.endDate]
+            : [options.endDate, options.startDate];
+        periodeLabel = minD === maxD ? `Tanggal ${minD}` : `${minD} s/d ${maxD}`;
+      } else if (options.periodMode === "month") {
+        const [minM, maxM] =
+          options.startMonth <= options.endMonth
+            ? [options.startMonth, options.endMonth]
+            : [options.endMonth, options.startMonth];
+        periodeLabel = minM === maxM ? `Bulan ${minM}` : `Bulan ${minM} s/d ${maxM}`;
+      }
+
+      let jenisLabel = "Semua Transaksi";
+      if (options.mode === "in") jenisLabel = "Total Uang Masuk";
+      else if (options.mode === "out") jenisLabel = "Total Uang Keluar";
+
       let totalIn = 0;
       let totalOut = 0;
-      let runningBalance = 0;
-
-      sorted.forEach((t) => {
+      filtered.forEach((t) => {
         const amt = Number(t.amount) || 0;
         if (t.type === "in") totalIn += amt;
         else if (t.type === "out") totalOut += amt;
       });
-
       const finalBalance = totalIn - totalOut;
 
+      // Tata letak meniru Gambar 2 (judul di tengah, blok info & ringkasan saldo, tabel rincian mulai baris 11-12)
       const sheetRows = [
-        [`LAPORAN ${accountTitle}`],
-        ["Nama Buku Kas", accountTitle],
-        ["Email Akun", accountEmail],
-        ["Tanggal Cetak", new Date().toLocaleDateString("id-ID")],
+        ["", "", `LAPORAN ${accountTitle}`],
         [],
-        ["RINGKASAN SALDO", "Nominal (Rp)"],
-        ["Total Uang Masuk", totalIn],
-        ["Total Uang Keluar", totalOut],
-        ["Sisa Saldo Akhir", finalBalance],
+        ["", "Nama Buku Kas", "", accountTitle],
+        ["", "Email Akun", "", accountEmail],
+        ["", "Tanggal Cetak", "", printDate],
+        ["", "Jenis / Periode", "", `${jenisLabel} (${periodeLabel})`],
+        ["", "RINGKASAN SALDO", "", "", "Nominal (Rp)"],
+        ["", "Total Uang Masuk", "", "", totalIn],
+        ["", "Total Uang Keluar", "", "", totalOut],
+        ["", "Sisa Saldo Akhir", "", "", finalBalance],
         [],
         [
+          "",
           "No",
           "Tanggal",
           "Uraian / Keterangan",
@@ -1621,16 +1899,18 @@
         ]
       ];
 
-      if (sorted.length === 0) {
-        sheetRows.push([1, "-", "Belum ada transaksi tercatat", "-", 0, 0, 0]);
+      let runningBalance = 0;
+      if (filtered.length === 0) {
+        sheetRows.push(["", 1, "-", "Tidak ada transaksi pada pilihan ini", "-", 0, 0, 0]);
       } else {
-        sorted.forEach((t, idx) => {
+        filtered.forEach((t, idx) => {
           const amt = Number(t.amount) || 0;
           const masuk = t.type === "in" ? amt : 0;
           const keluar = t.type === "out" ? amt : 0;
           runningBalance += masuk - keluar;
 
           sheetRows.push([
+            "",
             idx + 1,
             t.tx_date || "-",
             t.description || "",
@@ -1642,16 +1922,35 @@
         });
       }
 
-      sheetRows.push(["", "", "TOTAL", "", totalIn, totalOut, finalBalance]);
+      sheetRows.push(["", "", "", "Total", "", totalIn, totalOut, finalBalance]);
 
-      const safeFileName =
+      const safeAccountSlug =
         accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
+      const fileName = `Laporan_${safeAccountSlug}_${options.mode}_${options.periodMode}.xlsx`;
 
       if (typeof XLSX !== "undefined") {
         const ws = XLSX.utils.aoa_to_sheet(sheetRows);
+
+        ws["!merges"] = [
+          { s: { r: 0, c: 2 }, e: { r: 0, c: 7 } },
+          { s: { r: 2, c: 1 }, e: { r: 2, c: 2 } },
+          { s: { r: 2, c: 3 }, e: { r: 2, c: 4 } },
+          { s: { r: 3, c: 1 }, e: { r: 3, c: 2 } },
+          { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
+          { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } },
+          { s: { r: 4, c: 3 }, e: { r: 4, c: 4 } },
+          { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } },
+          { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
+          { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
+          { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
+          { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
+          { s: { r: 9, c: 1 }, e: { r: 9, c: 3 } }
+        ];
+
         ws["!cols"] = [
-          { wch: 6 },
-          { wch: 14 },
+          { wch: 4 },
+          { wch: 7 },
+          { wch: 15 },
           { wch: 34 },
           { wch: 16 },
           { wch: 18 },
@@ -1660,17 +1959,16 @@
         ];
 
         const rpFormat = '"Rp "#,##0;-"Rp "#,##0;"Rp "0"';
-        const summaryAmountCells = ["B7", "B8", "B9"];
-        summaryAmountCells.forEach((ref) => {
+        ["E8", "E9", "E10"].forEach((ref) => {
           if (ws[ref] && typeof ws[ref].v === "number") {
             ws[ref].z = rpFormat;
           }
         });
 
-        const tableStartRowIndex = 11; // baris ke-12 (0-based index 11)
-        const lastRowIndex = sheetRows.length - 1;
-        for (let r = tableStartRowIndex; r <= lastRowIndex; r++) {
-          [4, 5, 6].forEach((c) => {
+        const dataStartRowIdx = 12; // baris 13 (0-based 12)
+        const lastRowIdx = sheetRows.length - 1;
+        for (let r = dataStartRowIdx; r <= lastRowIdx; r++) {
+          [5, 6, 7].forEach((c) => {
             const cellRef = XLSX.utils.encode_cell({ r, c });
             if (ws[cellRef] && typeof ws[cellRef].v === "number") {
               ws[cellRef].z = rpFormat;
@@ -1679,15 +1977,15 @@
         }
 
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, "LPJ");
-        XLSX.writeFile(wb, `LPJ_${safeFileName}.xlsx`);
+        XLSX.utils.book_append_sheet(wb, ws, "Laporan");
+        XLSX.writeFile(wb, fileName);
         showToast("File Excel (.xlsx) berhasil diunduh.");
         return;
       }
 
       const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const csvFallback = "\uFEFF" + sheetRows.map((r) => r.map(esc).join(",")).join("\r\n");
-      downloadFile(csvFallback, `LPJ_${safeFileName}.csv`, "text/csv;charset=utf-8;");
+      downloadFile(csvFallback, fileName.replace(/\.xlsx$/i, ".csv"), "text/csv;charset=utf-8;");
       showToast("File laporan berhasil diunduh.");
     }
 
