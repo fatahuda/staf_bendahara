@@ -42,7 +42,7 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 14px 12px 36px;
+      padding: 16px 14px 40px;
     }
 
     .app-shell {
@@ -50,14 +50,27 @@
       max-width: 460px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 20px;
     }
 
     .dashboard-stack {
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 22px;
       width: 100%;
+    }
+
+    .desktop-left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .desktop-right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
     }
 
     .hidden {
@@ -258,7 +271,7 @@
     .summary-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 14px;
     }
 
     .summary-box {
@@ -315,7 +328,7 @@
     .action-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      gap: 14px;
     }
 
     .action-btn {
@@ -350,7 +363,7 @@
       width: 100%;
       border: none;
       border-radius: 15px;
-      padding: 12px 14px;
+      padding: 13px 14px;
       font-size: 13.5px;
       font-weight: 700;
       color: #ffffff;
@@ -372,7 +385,7 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 18px;
-      padding: 12px 14px;
+      padding: 13px 14px;
       box-shadow: var(--shadow);
       display: flex;
       align-items: center;
@@ -509,17 +522,17 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 20px;
-      padding: 16px 14px;
+      padding: 18px 15px;
       box-shadow: var(--shadow);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
 
     .tx-top-bar {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .tx-title-row {
@@ -581,7 +594,7 @@
     .tx-list {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
     }
 
     .empty-state {
@@ -913,6 +926,11 @@
         min-width: 0;
       }
 
+      .summary-grid,
+      .action-grid {
+        gap: 12px;
+      }
+
       .header-card {
         padding: 24px 22px;
         text-align: left;
@@ -928,6 +946,7 @@
 
       .tx-card {
         padding: 22px 24px;
+        gap: 12px;
         min-height: calc(100vh - 96px);
       }
 
