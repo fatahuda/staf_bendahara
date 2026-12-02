@@ -591,6 +591,94 @@
       color: var(--blue-text);
     }
 
+    /* Search & Month Filter Bar */
+    .search-filter-bar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .search-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 34px 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .search-input:focus {
+      border-color: var(--blue-btn);
+      background: #ffffff;
+    }
+
+    .btn-clear-search {
+      position: absolute;
+      right: 8px;
+      border: none;
+      background: #e2e8f0;
+      color: var(--text);
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .month-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .month-select {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text);
+      background: #f8fafc;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .month-select:focus {
+      border-color: var(--blue-btn);
+      background: #ffffff;
+    }
+
+    .btn-reset-filter {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-reset-filter:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
     .tx-list {
       display: flex;
       flex-direction: column;
@@ -668,7 +756,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 5px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -686,8 +774,29 @@
       color: var(--blue-text);
     }
 
+    .tx-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-edit-tx {
+      border: 1px solid #bfdbfe;
+      background: #eff6ff;
+      color: var(--blue-text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-edit-tx:hover {
+      background: #dbeafe;
+    }
+
     .btn-del-tx {
-      border: none;
+      border: 1px solid #e2e8f0;
       background: #f8fafc;
       color: var(--muted);
       font-size: 11px;
@@ -698,6 +807,7 @@
     }
 
     .btn-del-tx:hover {
+      border-color: var(--pink-border);
       background: var(--pink-bg);
       color: var(--pink-text);
     }
@@ -946,7 +1056,7 @@
 
       .tx-card {
         padding: 22px 24px;
-        gap: 12px;
+        gap: 14px;
         min-height: calc(100vh - 96px);
       }
 
@@ -955,7 +1065,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 16px;
-        padding-bottom: 6px;
+        padding-bottom: 10px;
         border-bottom: 1px solid var(--border);
       }
 
@@ -966,6 +1076,12 @@
       .filter-tabs {
         width: auto;
         min-width: 340px;
+      }
+
+      .search-filter-bar {
+        grid-template-columns: minmax(220px, 1fr) auto;
+        align-items: center;
+        gap: 10px;
       }
 
       .tx-list {
@@ -1234,6 +1350,46 @@
             </div>
           </div>
 
+          <div class="search-filter-bar">
+            <div class="search-input-wrap">
+              <input
+                type="search"
+                id="txSearchInput"
+                class="search-input"
+                placeholder="Cari keterangan, kategori, atau tanggal..."
+                oninput="onSearchOrMonthChange()"
+              />
+              <button
+                type="button"
+                id="btnClearSearch"
+                class="btn-clear-search hidden"
+                aria-label="Hapus pencarian"
+                onclick="clearSearchInput()"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div class="month-filter-row">
+              <select
+                id="txMonthFilter"
+                class="month-select"
+                aria-label="Filter bulan transaksi"
+                onchange="onSearchOrMonthChange()"
+              >
+                <option value="all">Semua Bulan</option>
+              </select>
+              <button
+                type="button"
+                id="btnResetAllFilters"
+                class="btn-reset-filter hidden"
+                onclick="resetHistoryFilters()"
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+
           <div id="txListContainer" class="tx-list">
             <div class="empty-state">Belum ada transaksi tercatat.</div>
           </div>
@@ -1242,7 +1398,7 @@
     </div>
   </div>
 
-  <!-- MODAL TAMBAH TRANSAKSI -->
+  <!-- MODAL TAMBAH / EDIT TRANSAKSI -->
   <div id="txModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
@@ -1251,7 +1407,15 @@
       </div>
 
       <form id="txForm">
-        <input type="hidden" id="txType" value="in" />
+        <input type="hidden" id="txEditId" value="" />
+
+        <div class="form-group">
+          <label class="form-label" for="txTypeSelect">Jenis Transaksi</label>
+          <select id="txTypeSelect" class="form-input" onchange="syncTxModalAccent()">
+            <option value="in">Uang Masuk (+)</option>
+            <option value="out">Uang Keluar (−)</option>
+          </select>
+        </div>
 
         <div class="form-group">
           <label class="form-label" for="txDesc">Keterangan / Nama</label>
@@ -1469,7 +1633,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxk2DqsKcLzXzbz97w1YSSBwztz5cYQR2p03ZDDZNm82ID5StxWyc4bkrfNktP3lORG/exec";
+    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxRP6YdwlvTaU8N9UvnDCvT5AH8A3f-YnSAQgovhre8FWpXkJNhMs5MzGlBUEYVLIQj/exec";
 
     const GAS_URL_STORAGE = "kas_gas_webapp_url_v1";
     const SESSION_KEY = "kas_app_session_v3";
@@ -1478,6 +1642,8 @@
     let currentAccount = null;
     let transactions = [];
     let activeFilter = "all";
+    let searchQuery = "";
+    let activeMonthFilter = "all";
     let exportPeriodMode = "day";
     let waPeriodMode = "day";
     let autoSyncTimer = null;
@@ -1562,6 +1728,27 @@
       const monthIdx = Number(match[2]) - 1;
       const monthName = monthsId[monthIdx] || match[2];
       return `BULAN ${monthName} ${year}`;
+    }
+
+    function formatMonthOptionLabel(ymKey) {
+      const monthsId = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember"
+      ];
+      const match = String(ymKey || "").trim().match(/^(\d{4})-(\d{2})$/);
+      if (!match) return ymKey;
+      const monthName = monthsId[Number(match[2]) - 1] || match[2];
+      return `${monthName} ${match[1]}`;
     }
 
     function getMonthGroupKey(dateStr) {
@@ -1874,23 +2061,51 @@
       document.getElementById("accountDropdown")?.classList.add("hidden");
     });
 
-    function openTxModal(type) {
-      document.getElementById("txType").value = type;
-      document.getElementById("txForm").reset();
-      document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
-
+    function syncTxModalAccent() {
+      const type = document.getElementById("txTypeSelect").value;
+      const isEdit = Boolean(document.getElementById("txEditId").value);
       const titleEl = document.getElementById("modalTitle");
       const btnEl = document.getElementById("modalSubmitBtn");
 
       if (type === "in") {
-        titleEl.textContent = "Catat Uang Masuk";
+        titleEl.textContent = isEdit ? "Edit Uang Masuk" : "Catat Uang Masuk";
         titleEl.className = "modal-title in";
         btnEl.className = "modal-submit in";
       } else {
-        titleEl.textContent = "Catat Uang Keluar";
+        titleEl.textContent = isEdit ? "Edit Uang Keluar" : "Catat Uang Keluar";
         titleEl.className = "modal-title out";
         btnEl.className = "modal-submit out";
       }
+    }
+
+    function openTxModal(type) {
+      document.getElementById("txForm").reset();
+      document.getElementById("txEditId").value = "";
+      document.getElementById("txTypeSelect").value = type === "out" ? "out" : "in";
+      document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("modalSubmitBtn").textContent = "Simpan Transaksi";
+      syncTxModalAccent();
+
+      document.getElementById("txModal").classList.remove("hidden");
+      document.getElementById("txDesc").focus();
+    }
+
+    function openEditTxModal(id) {
+      const target = transactions.find((t) => String(t.id) === String(id));
+      if (!target) {
+        showToast("Transaksi tidak ditemukan.");
+        return;
+      }
+
+      document.getElementById("txForm").reset();
+      document.getElementById("txEditId").value = target.id;
+      document.getElementById("txTypeSelect").value = target.type === "out" ? "out" : "in";
+      document.getElementById("txDesc").value = target.description || "";
+      document.getElementById("txCategory").value = target.category || "";
+      document.getElementById("txAmount").value = formatInputRupiah(target.amount);
+      document.getElementById("txDate").value = String(target.tx_date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+      document.getElementById("modalSubmitBtn").textContent = "Simpan Perubahan";
+      syncTxModalAccent();
 
       document.getElementById("txModal").classList.remove("hidden");
       document.getElementById("txDesc").focus();
@@ -1904,7 +2119,8 @@
       e.preventDefault();
       if (!currentAccount) return;
 
-      const type = document.getElementById("txType").value;
+      const editId = document.getElementById("txEditId").value.trim();
+      const type = document.getElementById("txTypeSelect").value;
       const description = document.getElementById("txDesc").value.trim();
       const category = document.getElementById("txCategory").value.trim();
       const amount = parseRupiahInput(document.getElementById("txAmount").value);
@@ -1912,6 +2128,55 @@
 
       if (!description || !amount || amount <= 0 || !tx_date) {
         showToast("Pastikan keterangan, nominal, dan tanggal sudah diisi.");
+        return;
+      }
+
+      if (editId) {
+        const idx = transactions.findIndex((t) => String(t.id) === editId);
+        if (idx === -1) {
+          showToast("Transaksi yang diedit tidak ditemukan.");
+          return;
+        }
+
+        const updatedTx = {
+          ...transactions[idx],
+          user_id: currentAccount.id,
+          type,
+          description,
+          category: category || "",
+          amount,
+          tx_date,
+          updated_at: new Date().toISOString()
+        };
+
+        transactions[idx] = updatedTx;
+        saveTransactionsLocal();
+        renderAll();
+        closeTxModal();
+        showToast("Perubahan transaksi disimpan.");
+
+        if (getSheetUrl() && currentAccount.mode === "sheet") {
+          try {
+            await callSheetApi({
+              action: "update_transaction",
+              transaction: updatedTx
+            });
+          } catch (err) {
+            try {
+              await callSheetApi({
+                action: "delete_transaction",
+                id: updatedTx.id,
+                user_id: currentAccount.id
+              });
+              await callSheetApi({
+                action: "add_transaction",
+                transaction: updatedTx
+              });
+            } catch (fallbackErr) {
+              showToast("Tersimpan lokal, gagal sinkron edit ke Sheet: " + fallbackErr.message);
+            }
+          }
+        }
         return;
       }
 
@@ -2021,6 +2286,67 @@
       renderTransactions();
     }
 
+    function onSearchOrMonthChange() {
+      const searchEl = document.getElementById("txSearchInput");
+      const monthEl = document.getElementById("txMonthFilter");
+      searchQuery = String(searchEl?.value || "").trim().toLowerCase();
+      activeMonthFilter = monthEl?.value || "all";
+
+      document.getElementById("btnClearSearch")?.classList.toggle("hidden", !searchQuery);
+      renderTransactions();
+    }
+
+    function clearSearchInput() {
+      const searchEl = document.getElementById("txSearchInput");
+      if (searchEl) searchEl.value = "";
+      onSearchOrMonthChange();
+      searchEl?.focus();
+    }
+
+    function resetHistoryFilters() {
+      activeFilter = "all";
+      searchQuery = "";
+      activeMonthFilter = "all";
+
+      document.getElementById("tabAll").classList.add("active");
+      document.getElementById("tabIn").classList.remove("active");
+      document.getElementById("tabOut").classList.remove("active");
+
+      const searchEl = document.getElementById("txSearchInput");
+      const monthEl = document.getElementById("txMonthFilter");
+      if (searchEl) searchEl.value = "";
+      if (monthEl) monthEl.value = "all";
+
+      document.getElementById("btnClearSearch")?.classList.add("hidden");
+      renderTransactions();
+    }
+
+    function refreshMonthFilterOptions() {
+      const selectEl = document.getElementById("txMonthFilter");
+      if (!selectEl) return;
+
+      const uniqueMonths = Array.from(
+        new Set(
+          transactions
+            .map((t) => getMonthGroupKey(t.tx_date))
+            .filter((k) => /^\d{4}-\d{2}$/.test(k))
+        )
+      ).sort((a, b) => b.localeCompare(a));
+
+      if (activeMonthFilter !== "all" && !uniqueMonths.includes(activeMonthFilter)) {
+        activeMonthFilter = "all";
+      }
+
+      const optionsHtml = [
+        '<option value="all">Semua Bulan</option>',
+        ...uniqueMonths.map(
+          (ym) => `<option value="${ym}">${escapeHtml(formatMonthOptionLabel(ym))}</option>`
+        )
+      ];
+      selectEl.innerHTML = optionsHtml.join("");
+      selectEl.value = activeMonthFilter;
+    }
+
     function renderSummary() {
       const totalIn = transactions
         .filter((t) => t.type === "in")
@@ -2036,18 +2362,44 @@
     }
 
     function renderTransactions() {
+      refreshMonthFilterOptions();
+
       const container = document.getElementById("txListContainer");
       const badge = document.getElementById("txCountBadge");
+      const resetBtn = document.getElementById("btnResetAllFilters");
+
+      const hasAnyFilter =
+        activeFilter !== "all" || Boolean(searchQuery) || activeMonthFilter !== "all";
+      resetBtn?.classList.toggle("hidden", !hasAnyFilter);
 
       const filtered = transactions.filter((t) => {
-        if (activeFilter === "all") return true;
-        return t.type === activeFilter;
+        if (activeFilter !== "all" && t.type !== activeFilter) return false;
+        if (activeMonthFilter !== "all" && getMonthGroupKey(t.tx_date) !== activeMonthFilter) {
+          return false;
+        }
+        if (searchQuery) {
+          const haystack = [
+            t.description || "",
+            t.category || "",
+            t.tx_date || "",
+            formatShortDate(t.tx_date),
+            String(t.amount || "")
+          ]
+            .join(" ")
+            .toLowerCase();
+          if (!haystack.includes(searchQuery)) return false;
+        }
+        return true;
       });
 
-      badge.textContent = filtered.length + " transaksi";
+      badge.textContent = hasAnyFilter
+        ? `${filtered.length} / ${transactions.length} transaksi`
+        : `${filtered.length} transaksi`;
 
       if (filtered.length === 0) {
-        container.innerHTML = '<div class="empty-state">Belum ada transaksi tercatat.</div>';
+        container.innerHTML = hasAnyFilter
+          ? '<div class="empty-state">Tidak ada transaksi yang cocok dengan filter/pencarian.</div>'
+          : '<div class="empty-state">Belum ada transaksi tercatat.</div>';
         return;
       }
 
@@ -2069,7 +2421,10 @@
               </div>
               <div class="tx-right">
                 <div class="tx-nominal ${t.type}">${sign} ${formatRupiah(t.amount)}</div>
-                <button type="button" class="btn-del-tx" onclick="deleteTx('${t.id}')">Hapus</button>
+                <div class="tx-actions">
+                  <button type="button" class="btn-edit-tx" onclick="openEditTxModal('${escapeHtml(t.id)}')">Edit</button>
+                  <button type="button" class="btn-del-tx" onclick="deleteTx('${escapeHtml(t.id)}')">Hapus</button>
+                </div>
               </div>
             </div>
           `;
