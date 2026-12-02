@@ -836,7 +836,7 @@
       font-size: 12px;
       color: #14532d;
       white-space: pre-wrap;
-      max-height: 170px;
+      max-height: 185px;
       overflow-y: auto;
       margin-bottom: 12px;
       font-family: inherit;
@@ -1356,6 +1356,35 @@
       const mm = match[2];
       const dd = match[3];
       return `${dd}.${mm}.${yy}`;
+    }
+
+    function formatMonthHeading(dateStr) {
+      const monthsId = [
+        "JANUARI",
+        "FEBRUARI",
+        "MARET",
+        "APRIL",
+        "MEI",
+        "JUNI",
+        "JULI",
+        "AGUSTUS",
+        "SEPTEMBER",
+        "OKTOBER",
+        "NOVEMBER",
+        "DESEMBER"
+      ];
+      const match = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return "BULAN LAINNYA";
+      const year = match[1];
+      const monthIdx = Number(match[2]) - 1;
+      const monthName = monthsId[monthIdx] || match[2];
+      return `BULAN ${monthName} ${year}`;
+    }
+
+    function getMonthGroupKey(dateStr) {
+      const match = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!match) return "9999-99";
+      return `${match[1]}-${match[2]}`;
     }
 
     function parseRupiahInput(str) {
@@ -1949,17 +1978,40 @@
 
       const header = `Rekap Pengeluaran ${accountTitle} :`;
       if (filteredOut.length === 0) {
-        return `${header}\nBelum ada data pengeluaran pada pilihan ini.`;
+        return `${header}\n\nBelum ada data pengeluaran pada pilihan ini.`;
       }
 
-      const itemLines = filteredOut.map((t, idx) => {
-        const tglShort = formatShortDate(t.tx_date);
-        const desc = String(t.description || "").trim();
-        const nom = formatWaNominal(t.amount);
-        return `${idx + 1}. ${tglShort} ${desc} ${nom}`;
+      const separator = "----------------------------------------------------";
+      const groups = [];
+      const groupMap = new Map();
+
+      filteredOut.forEach((tx) => {
+        const key = getMonthGroupKey(tx.tx_date);
+        if (!groupMap.has(key)) {
+          const group = {
+            key,
+            heading: formatMonthHeading(tx.tx_date),
+            items: []
+          };
+          groupMap.set(key, group);
+          groups.push(group);
+        }
+        groupMap.get(key).items.push(tx);
       });
 
-      return `${header}\n${itemLines.join("\n")}`;
+      let runningNumber = 0;
+      const groupBlocks = groups.map((group) => {
+        const lines = group.items.map((t) => {
+          runningNumber += 1;
+          const tglShort = formatShortDate(t.tx_date);
+          const desc = String(t.description || "").trim();
+          const nom = formatWaNominal(t.amount);
+          return `${runningNumber}. ${tglShort} ${desc} ${nom}`;
+        });
+        return `${group.heading}\n\n${lines.join("\n")}`;
+      });
+
+      return `${header}\n\n${groupBlocks.join(`\n\n${separator}\n`)}`;
     }
 
     function refreshWaPreview() {
