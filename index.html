@@ -999,7 +999,7 @@
 
         <div class="sync-controls">
           <button type="button" id="btnSyncNow" class="btn-sync" onclick="syncWithSheet(true)">
-            <span>↻</span> Sinkronkan
+            <span>↻</span> Refresh
           </button>
           <button type="button" id="menuToggleBtn" class="btn-menu-dark" aria-label="Menu">
             ≡
@@ -1297,6 +1297,7 @@
     let activeFilter = "all";
     let exportPeriodMode = "day";
     let waPeriodMode = "day";
+    let autoSyncTimer = null;
 
     function getSheetUrl() {
       return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
@@ -1424,6 +1425,27 @@
       }
     }
 
+    function hasOpenModal() {
+      return document.querySelector(".modal-backdrop:not(.hidden)") !== null;
+    }
+
+    function startAutoSync() {
+      stopAutoSync();
+      if (!currentAccount || !getSheetUrl() || currentAccount.mode !== "sheet") return;
+      autoSyncTimer = setInterval(() => {
+        if (!document.hidden && navigator.onLine) {
+          syncWithSheet(false);
+        }
+      }, 30000);
+    }
+
+    function stopAutoSync() {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+    }
+
     function openSheetConfigModal() {
       document.getElementById("gasUrlInput").value = getSheetUrl();
       document.getElementById("sheetConfigModal").classList.remove("hidden");
@@ -1452,10 +1474,12 @@
         try {
           await callSheetApi({ action: "ping" });
           showToast("Berhasil terhubung ke Google Sheets!");
+          startAutoSync();
         } catch (err) {
           showToast("URL tersimpan, cek izin akses script: " + err.message);
         }
       } else {
+        stopAutoSync();
         showToast("Mode penyimpanan lokal aktif.");
       }
     });
@@ -1557,7 +1581,6 @@
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           showToast("Berhasil masuk!");
           enterDashboard();
-          await syncWithSheet(false);
         } else {
           const users = getLocalUsers();
           const found = users.find(
@@ -1600,9 +1623,15 @@
 
       transactions = loadTransactionsLocal();
       renderAll();
+
+      if (getSheetUrl() && currentAccount.mode === "sheet") {
+        syncWithSheet(false);
+        startAutoSync();
+      }
     }
 
     function logoutAccount() {
+      stopAutoSync();
       document.getElementById("accountDropdown").classList.add("hidden");
       localStorage.removeItem(SESSION_KEY);
       currentAccount = null;
@@ -1611,6 +1640,18 @@
       document.getElementById("authView").classList.remove("hidden");
       showToast("Anda telah keluar dari akun.");
     }
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && currentAccount && getSheetUrl() && currentAccount.mode === "sheet") {
+        syncWithSheet(false);
+      }
+    });
+
+    window.addEventListener("online", function () {
+      if (currentAccount && getSheetUrl() && currentAccount.mode === "sheet") {
+        syncWithSheet(false);
+      }
+    });
 
     document.getElementById("menuToggleBtn").addEventListener("click", function (e) {
       e.stopPropagation();
@@ -1734,7 +1775,7 @@
     async function syncWithSheet(showMsg = true) {
       if (!currentAccount) return;
       if (!getSheetUrl() || currentAccount.mode !== "sheet") {
-        renderAll();
+        if (!hasOpenModal()) renderAll();
         if (showMsg) showToast("Mode lokal aktif (belum terhubung Sheet).");
         return;
       }
@@ -1749,10 +1790,12 @@
         });
         transactions = res.transactions || [];
         saveTransactionsLocal();
-        renderAll();
-        if (showMsg) showToast("Data tersinkronkan dengan Google Sheets.");
+        if (!hasOpenModal()) {
+          renderAll();
+        }
+        if (showMsg) showToast("Data berhasil di-refresh dari Google Sheets.");
       } catch (err) {
-        if (showMsg) showToast("Gagal sinkron: " + err.message);
+        if (showMsg) showToast("Gagal refresh: " + err.message);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -2257,9 +2300,6 @@
       if (savedSession) {
         currentAccount = savedSession;
         enterDashboard();
-        if (getSheetUrl() && currentAccount.mode === "sheet") {
-          syncWithSheet(false);
-        }
       }
     } catch {
       // Abaikan jika sesi rusak
