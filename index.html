@@ -53,6 +53,13 @@
       gap: 14px;
     }
 
+    .dashboard-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      width: 100%;
+    }
+
     .hidden {
       display: none !important;
     }
@@ -67,6 +74,7 @@
 
     .auth-card {
       width: 100%;
+      max-width: 460px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 22px;
@@ -679,6 +687,11 @@
       color: var(--pink-text);
     }
 
+    /* Desktop Side Panel (hanya tampil di desktop) */
+    .desktop-side-panel {
+      display: none;
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -842,6 +855,11 @@
       font-family: inherit;
     }
 
+    .desktop-wa-box {
+      max-height: 290px;
+      margin-bottom: 0;
+    }
+
     /* Toast */
     .toast {
       position: fixed;
@@ -858,6 +876,121 @@
       z-index: 80;
       max-width: 92vw;
       text-align: center;
+    }
+
+    /* ==================== TAMPILAN DESKTOP (>= 768px) ==================== */
+    @media (min-width: 768px) {
+      body {
+        padding: 24px 28px 48px;
+      }
+
+      .app-shell {
+        max-width: 1280px;
+        gap: 20px;
+      }
+
+      .dashboard-stack {
+        display: grid;
+        grid-template-columns: 390px 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+
+      .desktop-left-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        position: sticky;
+        top: 24px;
+      }
+
+      .desktop-right-col {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        min-width: 0;
+      }
+
+      .header-card {
+        padding: 24px 22px;
+        text-align: left;
+      }
+
+      .account-big-title {
+        font-size: 26px;
+      }
+
+      .summary-amount {
+        font-size: 22px;
+      }
+
+      .tx-card {
+        padding: 22px 22px;
+        min-height: calc(100vh - 96px);
+      }
+
+      .tx-top-bar {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      .filter-tabs {
+        width: auto;
+        min-width: 340px;
+      }
+
+      .tx-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+        gap: 12px;
+        align-content: start;
+      }
+
+      .empty-state {
+        grid-column: 1 / -1;
+        padding: 48px 16px;
+      }
+
+      .desktop-side-panel {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 16px 16px;
+        box-shadow: var(--shadow);
+      }
+
+      .desktop-side-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .desktop-side-title {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .btn-mini-copy {
+        border: 1px solid #bbf7d0;
+        background: #f0fdf4;
+        color: #15803d;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .btn-mini-copy:hover {
+        background: #dcfce7;
+      }
     }
   </style>
 </head>
@@ -962,100 +1095,114 @@
     </div>
 
     <!-- HALAMAN UTAMA (DASHBOARD) -->
-    <div id="dashboardView" class="hidden" style="display: flex; flex-direction: column; gap: 14px;">
-      <header class="header-card">
-        <h1 id="accountHeaderTitle" class="account-big-title">Nama Akun</h1>
-      </header>
+    <div id="dashboardView" class="dashboard-stack hidden">
+      <div class="desktop-left-col">
+        <header class="header-card">
+          <h1 id="accountHeaderTitle" class="account-big-title">Nama Akun</h1>
+        </header>
 
-      <section class="summary-grid">
-        <div class="summary-box in">
-          <div class="summary-label">TOTAL UANG MASUK</div>
-          <div id="totalInDisplay" class="summary-amount">Rp 0</div>
-        </div>
-        <div class="summary-box out">
-          <div class="summary-label">TOTAL UANG KELUAR</div>
-          <div id="totalOutDisplay" class="summary-amount">Rp 0</div>
-        </div>
-      </section>
+        <section class="summary-grid">
+          <div class="summary-box in">
+            <div class="summary-label">TOTAL UANG MASUK</div>
+            <div id="totalInDisplay" class="summary-amount">Rp 0</div>
+          </div>
+          <div class="summary-box out">
+            <div class="summary-label">TOTAL UANG KELUAR</div>
+            <div id="totalOutDisplay" class="summary-amount">Rp 0</div>
+          </div>
+        </section>
 
-      <section class="action-grid">
-        <button type="button" class="action-btn in" onclick="openTxModal('in')">
-          <span>+</span> Catat Uang Masuk
+        <section class="action-grid">
+          <button type="button" class="action-btn in" onclick="openTxModal('in')">
+            <span>+</span> Catat Uang Masuk
+          </button>
+          <button type="button" class="action-btn out" onclick="openTxModal('out')">
+            <span>−</span> Catat Uang Keluar
+          </button>
+        </section>
+
+        <button type="button" class="btn-wa-quick" onclick="openWaModal()">
+          <span>💬</span> Kirim Rekap Pengeluaran ke WA
         </button>
-        <button type="button" class="action-btn out" onclick="openTxModal('out')">
-          <span>−</span> Catat Uang Keluar
-        </button>
-      </section>
 
-      <button type="button" class="btn-wa-quick" onclick="openWaModal()">
-        <span>💬</span> Kirim Rekap Pengeluaran ke WA
-      </button>
-
-      <section class="sync-card">
-        <div class="balance-pill">
-          <span>Sisa Saldo Kas</span>
-          <span id="balanceDisplay">Rp 0</span>
-        </div>
-
-        <div class="sync-controls">
-          <button type="button" id="btnSyncNow" class="btn-sync" onclick="syncWithSheet(true)">
-            <span>↻</span> Refresh
-          </button>
-          <button type="button" id="menuToggleBtn" class="btn-menu-dark" aria-label="Menu">
-            ≡
-          </button>
-        </div>
-
-        <div id="accountDropdown" class="dropdown-menu hidden">
-          <div class="dropdown-header">
-            <p id="dropdownName">Nama Akun</p>
-            <p id="dropdownEmail">email@domain.com</p>
-          </div>
-          <button type="button" class="dropdown-item wa-item" onclick="openWaModal()">
-            💬 Kirim Rekap Pengeluaran (WA)
-          </button>
-          <button type="button" class="dropdown-item" onclick="openExportModal()">
-            📊 Download Laporan Excel (.xlsx)
-          </button>
-          <button type="button" class="dropdown-item" onclick="openSheetConfigModal()">
-            ⚙️ Pengaturan Google Sheets
-          </button>
-          <button type="button" class="dropdown-item" onclick="exportJSON()">
-            💾 Cadangkan Data (JSON)
-          </button>
-          <button type="button" class="dropdown-item danger" onclick="clearAllTransactions()">
-            🗑️ Hapus Semua Transaksi
-          </button>
-          <button type="button" class="dropdown-item danger" onclick="logoutAccount()">
-            🚪 Keluar Akun
-          </button>
-        </div>
-      </section>
-
-      <section class="tx-card">
-        <div class="tx-top-bar">
-          <div class="tx-title-row">
-            <h2 class="tx-title">Riwayat Transaksi</h2>
-            <span id="txCountBadge" class="tx-count">0 transaksi</span>
+        <section class="sync-card">
+          <div class="balance-pill">
+            <span>Sisa Saldo Kas</span>
+            <span id="balanceDisplay">Rp 0</span>
           </div>
 
-          <div class="filter-tabs">
-            <button type="button" id="tabAll" class="filter-btn active" onclick="setFilter('all')">
-              Semua
+          <div class="sync-controls">
+            <button type="button" id="btnSyncNow" class="btn-sync" onclick="syncWithSheet(true)">
+              <span>↻</span> Refresh
             </button>
-            <button type="button" id="tabIn" class="filter-btn in-tab" onclick="setFilter('in')">
-              Transaksi Masuk
-            </button>
-            <button type="button" id="tabOut" class="filter-btn out-tab" onclick="setFilter('out')">
-              Transaksi Keluar
+            <button type="button" id="menuToggleBtn" class="btn-menu-dark" aria-label="Menu">
+              ≡
             </button>
           </div>
-        </div>
 
-        <div id="txListContainer" class="tx-list">
-          <div class="empty-state">Belum ada transaksi tercatat.</div>
-        </div>
-      </section>
+          <div id="accountDropdown" class="dropdown-menu hidden">
+            <div class="dropdown-header">
+              <p id="dropdownName">Nama Akun</p>
+              <p id="dropdownEmail">email@domain.com</p>
+            </div>
+            <button type="button" class="dropdown-item wa-item" onclick="openWaModal()">
+              💬 Kirim Rekap Pengeluaran (WA)
+            </button>
+            <button type="button" class="dropdown-item" onclick="openExportModal()">
+              📊 Download Laporan Excel (.xlsx)
+            </button>
+            <button type="button" class="dropdown-item" onclick="openSheetConfigModal()">
+              ⚙️ Pengaturan Google Sheets
+            </button>
+            <button type="button" class="dropdown-item" onclick="exportJSON()">
+              💾 Cadangkan Data (JSON)
+            </button>
+            <button type="button" class="dropdown-item danger" onclick="clearAllTransactions()">
+              🗑️ Hapus Semua Transaksi
+            </button>
+            <button type="button" class="dropdown-item danger" onclick="logoutAccount()">
+              🚪 Keluar Akun
+            </button>
+          </div>
+        </section>
+
+        <aside class="desktop-side-panel">
+          <div class="desktop-side-head">
+            <span class="desktop-side-title">Pratinjau Format WA</span>
+            <button type="button" class="btn-mini-copy" onclick="copyDesktopWaPreview()">
+              Salin Teks
+            </button>
+          </div>
+          <div id="desktopWaPreview" class="wa-preview-box desktop-wa-box"></div>
+        </aside>
+      </div>
+
+      <div class="desktop-right-col">
+        <section class="tx-card">
+          <div class="tx-top-bar">
+            <div class="tx-title-row">
+              <h2 class="tx-title">Riwayat Transaksi</h2>
+              <span id="txCountBadge" class="tx-count">0 transaksi</span>
+            </div>
+
+            <div class="filter-tabs">
+              <button type="button" id="tabAll" class="filter-btn active" onclick="setFilter('all')">
+                Semua
+              </button>
+              <button type="button" id="tabIn" class="filter-btn in-tab" onclick="setFilter('in')">
+                Transaksi Masuk
+              </button>
+              <button type="button" id="tabOut" class="filter-btn out-tab" onclick="setFilter('out')">
+                Transaksi Keluar
+              </button>
+            </div>
+          </div>
+
+          <div id="txListContainer" class="tx-list">
+            <div class="empty-state">Belum ada transaksi tercatat.</div>
+          </div>
+        </section>
+      </div>
     </div>
   </div>
 
@@ -1894,9 +2041,66 @@
         .join("");
     }
 
+    function renderDesktopWaPreview() {
+      const desktopBox = document.getElementById("desktopWaPreview");
+      if (!desktopBox) return;
+      const accountTitle = currentAccount?.accountName || "Buku Kas";
+      const sortedOut = [...transactions]
+        .filter((t) => t.type === "out")
+        .sort((a, b) => {
+          const dA = String(a.tx_date || "");
+          const dB = String(b.tx_date || "");
+          if (dA !== dB) return dA.localeCompare(dB);
+          return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+        });
+
+      const header = `Rekap Pengeluaran ${accountTitle} :`;
+      if (sortedOut.length === 0) {
+        desktopBox.textContent = `${header}\n\nBelum ada data pengeluaran.`;
+        return;
+      }
+
+      const separator = "----------------------------------------------------";
+      const groups = [];
+      const groupMap = new Map();
+
+      sortedOut.forEach((tx) => {
+        const key = getMonthGroupKey(tx.tx_date);
+        if (!groupMap.has(key)) {
+          groupMap.set(key, { key, heading: formatMonthHeading(tx.tx_date), items: [] });
+          groups.push(groupMap.get(key));
+        }
+        groupMap.get(key).items.push(tx);
+      });
+
+      let runningNumber = 0;
+      const groupBlocks = groups.map((group) => {
+        const lines = group.items.map((t) => {
+          runningNumber += 1;
+          return `${runningNumber}. ${formatShortDate(t.tx_date)} ${String(t.description || "").trim()} ${formatWaNominal(t.amount)}`;
+        });
+        return `${group.heading}\n\n${lines.join("\n")}`;
+      });
+
+      desktopBox.textContent = `${header}\n\n${groupBlocks.join(`\n\n${separator}\n`)}`;
+    }
+
+    function copyDesktopWaPreview() {
+      const text = document.getElementById("desktopWaPreview")?.textContent || "";
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast("Teks rekap WA berhasil disalin.");
+        }).catch(() => {
+          showToast("Gagal menyalin teks.");
+        });
+      }
+    }
+
     function renderAll() {
       renderSummary();
       renderTransactions();
+      renderDesktopWaPreview();
     }
 
     function escapeHtml(str) {
