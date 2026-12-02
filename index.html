@@ -599,15 +599,16 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 12px;
       background: #ffffff;
     }
 
     .tx-left {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 10px;
       min-width: 0;
+      flex: 1;
     }
 
     .tx-dot {
@@ -620,7 +621,6 @@
       font-size: 15px;
       font-weight: 800;
       flex-shrink: 0;
-      margin-top: 2px;
     }
 
     .tx-dot.in {
@@ -635,6 +635,7 @@
 
     .tx-info {
       min-width: 0;
+      flex: 1;
     }
 
     .tx-desc {
@@ -661,6 +662,7 @@
     .tx-nominal {
       font-size: 14px;
       font-weight: 800;
+      white-space: nowrap;
     }
 
     .tx-nominal.in {
@@ -677,7 +679,7 @@
       color: var(--muted);
       font-size: 11px;
       font-weight: 600;
-      padding: 3px 8px;
+      padding: 4px 9px;
       border-radius: 6px;
       cursor: pointer;
     }
@@ -891,7 +893,7 @@
 
       .dashboard-stack {
         display: grid;
-        grid-template-columns: 390px 1fr;
+        grid-template-columns: 380px minmax(0, 1fr);
         gap: 20px;
         align-items: start;
       }
@@ -921,11 +923,11 @@
       }
 
       .summary-amount {
-        font-size: 22px;
+        font-size: 21px;
       }
 
       .tx-card {
-        padding: 22px 22px;
+        padding: 22px 24px;
         min-height: calc(100vh - 96px);
       }
 
@@ -934,6 +936,12 @@
         align-items: center;
         justify-content: space-between;
         gap: 16px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .tx-title-row {
+        gap: 10px;
       }
 
       .filter-tabs {
@@ -942,14 +950,23 @@
       }
 
       .tx-list {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-        gap: 12px;
-        align-content: start;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .tx-item {
+        padding: 12px 16px;
+        border-radius: 12px;
+      }
+
+      .tx-right {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
       }
 
       .empty-state {
-        grid-column: 1 / -1;
         padding: 48px 16px;
       }
 
