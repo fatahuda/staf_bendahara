@@ -190,6 +190,62 @@
       background: #ffffff;
     }
 
+    /* Category Chips & Duplicate Warning */
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .category-chip {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .category-chip:hover {
+      background: #f1f5f9;
+      color: var(--text);
+    }
+
+    .category-chip.active {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+      color: var(--blue-text);
+    }
+
+    .duplicate-alert {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: var(--amber-text);
+      border-radius: 13px;
+      padding: 11px 13px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .duplicate-alert strong {
+      font-size: 12.5px;
+    }
+
+    .duplicate-matches {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-weight: 600;
+    }
+
     .btn-primary-full {
       width: 100%;
       border: none;
@@ -1470,7 +1526,7 @@
 
         <div class="form-group">
           <label class="form-label" for="txTypeSelect">Jenis Transaksi</label>
-          <select id="txTypeSelect" class="form-input" onchange="syncTxModalAccent()">
+          <select id="txTypeSelect" class="form-input" onchange="onTxDraftChange()">
             <option value="in">Uang Masuk (+)</option>
             <option value="out">Uang Keluar (−)</option>
           </select>
@@ -1483,6 +1539,7 @@
             id="txDesc"
             class="form-input"
             placeholder="Contoh: Transfer Wali Murid / Beli Token PLN"
+            oninput="onTxDraftChange()"
             required
           />
         </div>
@@ -1493,8 +1550,12 @@
             type="text"
             id="txCategory"
             class="form-input"
-            placeholder="Contoh: SPP, ASAS, Operasional"
+            list="categorySuggestionsList"
+            placeholder="Pilih saran di bawah atau ketik kategori baru"
+            oninput="renderCategoryChips()"
           />
+          <datalist id="categorySuggestionsList"></datalist>
+          <div id="categoryChipsContainer" class="category-chips"></div>
         </div>
 
         <div class="form-group">
@@ -1505,14 +1566,17 @@
             id="txAmount"
             class="form-input"
             placeholder="Contoh: Rp 1.500.000"
+            oninput="onTxAmountInput(this)"
             required
           />
         </div>
 
         <div class="form-group">
           <label class="form-label" for="txDate">Tanggal</label>
-          <input type="date" id="txDate" class="form-input" required />
+          <input type="date" id="txDate" class="form-input" onchange="onTxDraftChange()" required />
         </div>
+
+        <div id="duplicateWarningBox" class="duplicate-alert hidden"></div>
 
         <button type="submit" id="modalSubmitBtn" class="modal-submit in">
           Simpan Transaksi
@@ -1699,6 +1763,15 @@
     const GAS_URL_STORAGE = "kas_gas_webapp_url_v1";
     const SESSION_KEY = "kas_app_session_v3";
     const LOCAL_USERS_KEY = "kas_app_local_users_v3";
+    const DEFAULT_CATEGORIES = [
+      "Operasional",
+      "Konsumsi",
+      "Transport",
+      "Listrik/Token",
+      "ATK",
+      "Honor",
+      "SPP/Iuran"
+    ];
 
     let currentAccount = null;
     let transactions = [];
@@ -1710,6 +1783,7 @@
     let waPeriodMode = "day";
     let autoSyncTimer = null;
     let isFlushingQueue = false;
+    let acknowledgedDuplicateKey = "";
 
     function getSheetUrl() {
       return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
@@ -1801,10 +1875,158 @@
       return "Rp " + cleanNum.toLocaleString("id-ID");
     }
 
-    document.getElementById("txAmount").addEventListener("input", function () {
-      const rawValue = parseRupiahInput(this.value);
-      this.value = rawValue > 0 ? formatInputRupiah(rawValue) : "";
-    });
+    function getCategorySuggestions() {
+      const seenLower = new Set();
+      const result = [];
+
+      const addCandidate = (rawVal) => {
+        const clean = String(rawVal || "").trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seenLower.has(key)) return;
+        seenLower.add(key);
+        result.push(clean);
+      };
+
+      transactions.forEach((t) => addCandidate(t.category));
+      DEFAULT_CATEGORIES.forEach((cat) => addCandidate(cat));
+
+      return result.slice(0, 10);
+    }
+
+    function renderCategoryChips() {
+      const inputEl = document.getElementById("txCategory");
+      const datalistEl = document.getElementById("categorySuggestionsList");
+      const chipsEl = document.getElementById("categoryChipsContainer");
+      if (!inputEl || !chipsEl) return;
+
+      const suggestions = getCategorySuggestions();
+      const currentVal = String(inputEl.value || "").trim().toLowerCase();
+
+      if (datalistEl) {
+        datalistEl.innerHTML = suggestions
+          .map((cat) => `<option value="${escapeHtml(cat)}"></option>`)
+          .join("");
+      }
+
+      chipsEl.innerHTML = suggestions
+        .map((cat) => {
+          const isActive = currentVal === cat.toLowerCase();
+          return `<button type="button" class="category-chip ${isActive ? "active" : ""}" onclick="selectCategoryChip('${escapeHtml(cat)}')">${escapeHtml(cat)}</button>`;
+        })
+        .join("");
+    }
+
+    function selectCategoryChip(categoryName) {
+      const inputEl = document.getElementById("txCategory");
+      if (!inputEl) return;
+      if (String(inputEl.value || "").trim().toLowerCase() === String(categoryName || "").toLowerCase()) {
+        inputEl.value = "";
+      } else {
+        inputEl.value = categoryName;
+      }
+      renderCategoryChips();
+      inputEl.focus();
+    }
+
+    function normalizeTextForMatch(str) {
+      return String(str || "")
+        .toLowerCase()
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function findSimilarTransactions({ type, description, amount, tx_date }) {
+      const cleanDesc = normalizeTextForMatch(description);
+      const cleanAmount = Number(amount) || 0;
+      const cleanDate = String(tx_date || "").slice(0, 10);
+
+      if (!cleanAmount || cleanAmount <= 0 || (!cleanDesc && !cleanDate)) return [];
+
+      return transactions
+        .filter((tx) => {
+          if (tx.type !== type) return false;
+          if ((Number(tx.amount) || 0) !== cleanAmount) return false;
+          const sameDate = Boolean(cleanDate) && String(tx.tx_date || "").slice(0, 10) === cleanDate;
+          const sameDesc =
+            Boolean(cleanDesc) &&
+            (normalizeTextForMatch(tx.description) === cleanDesc ||
+              (cleanDesc.length >= 4 && normalizeTextForMatch(tx.description).includes(cleanDesc)) ||
+              (normalizeTextForMatch(tx.description).length >= 4 &&
+                cleanDesc.includes(normalizeTextForMatch(tx.description))));
+          return sameDate && sameDesc;
+        })
+        .slice(0, 3);
+    }
+
+    function buildDraftSignature(draft) {
+      return [
+        draft.type,
+        normalizeTextForMatch(draft.description),
+        Number(draft.amount) || 0,
+        String(draft.tx_date || "").slice(0, 10)
+      ].join("|");
+    }
+
+    function updateDuplicateWarningUI() {
+      const editId = document.getElementById("txEditId").value.trim();
+      const warningBox = document.getElementById("duplicateWarningBox");
+      const submitBtn = document.getElementById("modalSubmitBtn");
+      if (!warningBox || !submitBtn) return;
+
+      const isEdit = Boolean(editId);
+      const draft = {
+        type: document.getElementById("txTypeSelect").value,
+        description: document.getElementById("txDesc").value.trim(),
+        amount: parseRupiahInput(document.getElementById("txAmount").value),
+        tx_date: document.getElementById("txDate").value
+      };
+
+      const sig = buildDraftSignature(draft);
+      if (acknowledgedDuplicateKey && acknowledgedDuplicateKey !== sig) {
+        acknowledgedDuplicateKey = "";
+      }
+
+      const matches = isEdit ? [] : findSimilarTransactions(draft);
+
+      if (!matches.length) {
+        warningBox.classList.add("hidden");
+        warningBox.innerHTML = "";
+        submitBtn.textContent = isEdit ? "Simpan Perubahan" : "Simpan Transaksi";
+        return;
+      }
+
+      const itemsHtml = matches
+        .map((m) => {
+          const catText = m.category ? ` • ${escapeHtml(m.category)}` : "";
+          return `<li>${escapeHtml(m.description || "-")} (${formatRupiah(m.amount)}, ${escapeHtml(m.tx_date || "-")}${catText})</li>`;
+        })
+        .join("");
+
+      const alreadyConfirmed = acknowledgedDuplicateKey === sig;
+
+      warningBox.innerHTML = `
+        <strong>⚠️ Ditemukan Transaksi Serupa</strong>
+        <div>Nominal, tanggal, dan keterangan mirip dengan data yang sudah tercatat:</div>
+        <ul class="duplicate-matches">${itemsHtml}</ul>
+      `;
+      warningBox.classList.remove("hidden");
+
+      submitBtn.textContent = alreadyConfirmed
+        ? "Tetap Simpan Transaksi Ini"
+        : "Konfirmasi & Tetap Simpan";
+    }
+
+    function onTxDraftChange() {
+      syncTxModalAccent();
+      updateDuplicateWarningUI();
+    }
+
+    function onTxAmountInput(inputEl) {
+      const rawValue = parseRupiahInput(inputEl.value);
+      inputEl.value = rawValue > 0 ? formatInputRupiah(rawValue) : "";
+      updateDuplicateWarningUI();
+    }
 
     function getAccountSlug(account) {
       return (account?.id || account?.email || account?.accountName || "default")
@@ -2266,12 +2488,15 @@
     }
 
     function openTxModal(type) {
+      acknowledgedDuplicateKey = "";
       document.getElementById("txForm").reset();
       document.getElementById("txEditId").value = "";
       document.getElementById("txTypeSelect").value = type === "out" ? "out" : "in";
       document.getElementById("txDate").value = new Date().toISOString().slice(0, 10);
       document.getElementById("modalSubmitBtn").textContent = "Simpan Transaksi";
       syncTxModalAccent();
+      renderCategoryChips();
+      updateDuplicateWarningUI();
 
       document.getElementById("txModal").classList.remove("hidden");
       document.getElementById("txDesc").focus();
@@ -2284,6 +2509,7 @@
         return;
       }
 
+      acknowledgedDuplicateKey = "";
       document.getElementById("txForm").reset();
       document.getElementById("txEditId").value = target.id;
       document.getElementById("txTypeSelect").value = target.type === "out" ? "out" : "in";
@@ -2294,12 +2520,15 @@
         String(target.tx_date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
       document.getElementById("modalSubmitBtn").textContent = "Simpan Perubahan";
       syncTxModalAccent();
+      renderCategoryChips();
+      updateDuplicateWarningUI();
 
       document.getElementById("txModal").classList.remove("hidden");
       document.getElementById("txDesc").focus();
     }
 
     function closeTxModal() {
+      acknowledgedDuplicateKey = "";
       document.getElementById("txModal").classList.add("hidden");
     }
 
@@ -2353,6 +2582,16 @@
         return;
       }
 
+      const similarMatches = findSimilarTransactions({ type, description, amount, tx_date });
+      const draftSig = buildDraftSignature({ type, description, amount, tx_date });
+      if (similarMatches.length > 0 && acknowledgedDuplicateKey !== draftSig) {
+        acknowledgedDuplicateKey = draftSig;
+        updateDuplicateWarningUI();
+        showToast("Transaksi serupa terdeteksi. Klik sekali lagi untuk tetap menyimpan.");
+        return;
+      }
+
+      acknowledgedDuplicateKey = "";
       const newTx = {
         id: "tx_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
         user_id: currentAccount.id,
