@@ -101,21 +101,11 @@
     .auth-top-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       margin-bottom: 14px;
     }
 
-    .auth-badge {
-      display: inline-block;
-      background: var(--green-bg);
-      color: var(--green-text);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 12px;
-      border-radius: 999px;
-    }
-
-    .btn-gear-url {
+    .auth-top-row button {
       border: 1px solid var(--border);
       background: #f8fafc;
       color: var(--text);
@@ -126,7 +116,7 @@
       cursor: pointer;
     }
 
-    .btn-gear-url:hover {
+    .auth-top-row button:hover {
       background: #f1f5f9;
     }
 
@@ -214,14 +204,6 @@
       transition: opacity 0.15s, transform 0.1s;
     }
 
-    .btn-primary-full.blue {
-      background: var(--blue-btn);
-    }
-
-    .btn-primary-full.wa {
-      background: var(--wa-btn);
-    }
-
     .btn-primary-full:disabled {
       opacity: 0.65;
       cursor: not-allowed;
@@ -271,13 +253,14 @@
     }
 
     /* Summary Grid */
-    .summary-grid {
+    .summary-grid,
+    .action-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 14px;
     }
 
-    .summary-box {
+    .summary-grid > div {
       border-radius: 18px;
       padding: 16px 14px;
       box-shadow: var(--shadow);
@@ -287,30 +270,24 @@
       min-width: 0;
     }
 
-    .summary-box.in {
+    .summary-grid > div:first-child {
       background: var(--pink-bg);
       border: 1px solid var(--pink-border);
+      color: var(--pink-text);
     }
 
-    .summary-box.out {
+    .summary-grid > div:last-child {
       background: var(--blue-bg);
       border: 1px solid var(--blue-border);
+      color: var(--blue-text);
     }
 
-    .summary-label {
+    .summary-grid > div > div:first-child {
       font-size: 11px;
       font-weight: 800;
       letter-spacing: 0.4px;
       text-transform: uppercase;
       margin-bottom: 6px;
-    }
-
-    .summary-box.in .summary-label {
-      color: var(--pink-text);
-    }
-
-    .summary-box.out .summary-label {
-      color: var(--blue-text);
     }
 
     .summary-amount {
@@ -319,22 +296,7 @@
       word-break: break-word;
     }
 
-    .summary-box.in .summary-amount {
-      color: var(--pink-text);
-    }
-
-    .summary-box.out .summary-amount {
-      color: var(--blue-text);
-    }
-
-    /* Action Buttons Grid */
-    .action-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-    }
-
-    .action-btn {
+    .action-grid button {
       border: none;
       border-radius: 16px;
       padding: 14px 12px;
@@ -350,15 +312,15 @@
       transition: transform 0.1s, opacity 0.15s;
     }
 
-    .action-btn:active {
+    .action-grid button:active {
       transform: scale(0.98);
     }
 
-    .action-btn.in {
+    .action-grid button:first-child {
       background: var(--pink-btn);
     }
 
-    .action-btn.out {
+    .action-grid button:last-child {
       background: var(--blue-btn);
     }
 
@@ -561,13 +523,13 @@
       justify-content: space-between;
     }
 
-    .tx-title {
+    .tx-title-row h2 {
       font-size: 15px;
       font-weight: 800;
       color: var(--text);
     }
 
-    .tx-count {
+    .tx-title-row span {
       font-size: 12px;
       font-weight: 700;
       color: var(--muted);
@@ -585,7 +547,7 @@
       border-radius: 12px;
     }
 
-    .filter-btn {
+    .filter-tabs button {
       border: none;
       background: transparent;
       padding: 8px 6px;
@@ -597,17 +559,17 @@
       transition: all 0.15s;
     }
 
-    .filter-btn.active {
+    .filter-tabs button.active {
       background: #ffffff;
       color: var(--text);
       box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
     }
 
-    .filter-btn.active.in-tab {
+    .filter-tabs button.active:nth-child(2) {
       color: var(--pink-text);
     }
 
-    .filter-btn.active.out-tab {
+    .filter-tabs button.active:nth-child(3) {
       color: var(--blue-text);
     }
 
@@ -641,7 +603,7 @@
       background: #ffffff;
     }
 
-    .btn-clear-search {
+    .search-input-wrap button {
       position: absolute;
       right: 8px;
       border: none;
@@ -682,7 +644,7 @@
       background: #ffffff;
     }
 
-    .btn-reset-filter {
+    .month-filter-row button {
       border: 1px solid var(--border);
       background: #ffffff;
       color: var(--muted);
@@ -694,7 +656,7 @@
       white-space: nowrap;
     }
 
-    .btn-reset-filter:hover {
+    .month-filter-row button:hover {
       background: #f1f5f9;
       color: var(--text);
     }
@@ -723,7 +685,7 @@
       gap: 8px;
     }
 
-    .filter-stat-pill {
+    .filter-summary-grid > div {
       background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -731,7 +693,7 @@
       min-width: 0;
     }
 
-    .filter-stat-pill span {
+    .filter-summary-grid > div span {
       display: block;
       font-size: 10px;
       font-weight: 800;
@@ -741,7 +703,7 @@
       margin-bottom: 2px;
     }
 
-    .filter-stat-pill strong {
+    .filter-summary-grid > div strong {
       display: block;
       font-size: 12.5px;
       font-weight: 800;
@@ -751,11 +713,11 @@
       text-overflow: ellipsis;
     }
 
-    .filter-stat-pill.in strong {
+    .filter-summary-grid > div:nth-child(1) strong {
       color: var(--pink-text);
     }
 
-    .filter-stat-pill.out strong {
+    .filter-summary-grid > div:nth-child(2) strong {
       color: var(--blue-text);
     }
 
@@ -792,7 +754,7 @@
       flex: 1;
     }
 
-    .tx-dot {
+    .tx-left > div:first-child {
       width: 34px;
       height: 34px;
       border-radius: 10px;
@@ -804,12 +766,12 @@
       flex-shrink: 0;
     }
 
-    .tx-dot.in {
+    .tx-left > div:first-child.in {
       background: var(--pink-bg);
       color: var(--pink-text);
     }
 
-    .tx-dot.out {
+    .tx-left > div:first-child.out {
       background: var(--blue-bg);
       color: var(--blue-text);
     }
@@ -840,17 +802,17 @@
       flex-shrink: 0;
     }
 
-    .tx-nominal {
+    .tx-right > div:first-child {
       font-size: 14px;
       font-weight: 800;
       white-space: nowrap;
     }
 
-    .tx-nominal.in {
+    .tx-right > div:first-child.in {
       color: var(--pink-text);
     }
 
-    .tx-nominal.out {
+    .tx-right > div:first-child.out {
       color: var(--blue-text);
     }
 
@@ -892,7 +854,7 @@
       color: var(--pink-text);
     }
 
-    /* Desktop Side Panel (hanya tampil di desktop) */
+    /* Desktop Side Panel */
     .desktop-side-panel {
       display: none;
     }
@@ -936,6 +898,7 @@
     .modal-title {
       font-size: 18px;
       font-weight: 800;
+      color: var(--text);
     }
 
     .modal-title.in {
@@ -976,17 +939,6 @@
 
     .modal-submit.out {
       background: var(--blue-btn);
-    }
-
-    .help-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 12px;
-      line-height: 1.5;
     }
 
     .radio-group {
@@ -1091,7 +1043,6 @@
 
       .app-shell {
         max-width: 1280px;
-        gap: 20px;
       }
 
       .dashboard-stack {
@@ -1102,18 +1053,13 @@
       }
 
       .desktop-left-col {
-        display: flex;
-        flex-direction: column;
         gap: 16px;
         position: sticky;
         top: 24px;
       }
 
       .desktop-right-col {
-        display: flex;
-        flex-direction: column;
         gap: 16px;
-        min-width: 0;
       }
 
       .summary-grid,
@@ -1136,7 +1082,6 @@
 
       .tx-card {
         padding: 22px 24px;
-        gap: 14px;
         min-height: calc(100vh - 96px);
       }
 
@@ -1175,15 +1120,10 @@
       .filter-summary-grid {
         min-width: 420px;
         gap: 10px;
-      }
-
-      .filter-stat-pill strong {
         font-size: 13px;
       }
 
       .tx-list {
-        display: flex;
-        flex-direction: column;
         gap: 8px;
       }
 
@@ -1209,7 +1149,7 @@
         background: var(--card);
         border: 1px solid var(--border);
         border-radius: 20px;
-        padding: 16px 16px;
+        padding: 16px;
         box-shadow: var(--shadow);
       }
 
@@ -1220,13 +1160,13 @@
         gap: 8px;
       }
 
-      .desktop-side-title {
+      .desktop-side-head span {
         font-size: 13.5px;
         font-weight: 800;
         color: var(--text);
       }
 
-      .btn-mini-copy {
+      .desktop-side-head button {
         border: 1px solid #bbf7d0;
         background: #f0fdf4;
         color: #15803d;
@@ -1237,7 +1177,7 @@
         cursor: pointer;
       }
 
-      .btn-mini-copy:hover {
+      .desktop-side-head button:hover {
         background: #dcfce7;
       }
     }
@@ -1249,10 +1189,7 @@
     <div id="authView" class="auth-wrapper">
       <div class="auth-card">
         <div class="auth-top-row">
-          <span class="auth-badge">Buku Kas Google Sheets</span>
-          <button type="button" class="btn-gear-url" onclick="openSheetConfigModal()">
-            ⚙️ Koneksi Sheet
-          </button>
+          <button type="button" onclick="openSheetConfigModal()">⚙️ Koneksi Sheet</button>
         </div>
 
         <div class="auth-tabs">
@@ -1333,7 +1270,7 @@
             />
           </div>
 
-          <button type="submit" id="btnRegisterSubmit" class="btn-primary-full blue">Daftar & Buka Buku Kas</button>
+          <button type="submit" id="btnRegisterSubmit" class="btn-primary-full">Daftar & Buka Buku Kas</button>
         </form>
 
         <div id="authSyncIndicator" class="sync-status-pill">
@@ -1351,21 +1288,21 @@
         </header>
 
         <section class="summary-grid">
-          <div class="summary-box in">
-            <div class="summary-label">TOTAL UANG MASUK</div>
+          <div>
+            <div>TOTAL UANG MASUK</div>
             <div id="totalInDisplay" class="summary-amount">Rp 0</div>
           </div>
-          <div class="summary-box out">
-            <div class="summary-label">TOTAL UANG KELUAR</div>
+          <div>
+            <div>TOTAL UANG KELUAR</div>
             <div id="totalOutDisplay" class="summary-amount">Rp 0</div>
           </div>
         </section>
 
         <section class="action-grid">
-          <button type="button" class="action-btn in" onclick="openTxModal('in')">
+          <button type="button" onclick="openTxModal('in')">
             <span>+</span> Catat Uang Masuk
           </button>
-          <button type="button" class="action-btn out" onclick="openTxModal('out')">
+          <button type="button" onclick="openTxModal('out')">
             <span>−</span> Catat Uang Keluar
           </button>
         </section>
@@ -1426,10 +1363,8 @@
 
         <aside class="desktop-side-panel">
           <div class="desktop-side-head">
-            <span class="desktop-side-title">Pratinjau Format WA</span>
-            <button type="button" class="btn-mini-copy" onclick="copyDesktopWaPreview()">
-              Salin Teks
-            </button>
+            <span>Pratinjau Format WA</span>
+            <button type="button" onclick="copyDesktopWaPreview()">Salin Teks</button>
           </div>
           <div id="desktopWaPreview" class="wa-preview-box desktop-wa-box"></div>
         </aside>
@@ -1439,18 +1374,18 @@
         <section class="tx-card">
           <div class="tx-top-bar">
             <div class="tx-title-row">
-              <h2 class="tx-title">Riwayat Transaksi</h2>
-              <span id="txCountBadge" class="tx-count">0 transaksi</span>
+              <h2>Riwayat Transaksi</h2>
+              <span id="txCountBadge">0 transaksi</span>
             </div>
 
             <div class="filter-tabs">
-              <button type="button" id="tabAll" class="filter-btn active" onclick="setFilter('all')">
+              <button type="button" id="tabAll" class="active" onclick="setFilter('all')">
                 Semua
               </button>
-              <button type="button" id="tabIn" class="filter-btn in-tab" onclick="setFilter('in')">
+              <button type="button" id="tabIn" onclick="setFilter('in')">
                 Transaksi Masuk
               </button>
-              <button type="button" id="tabOut" class="filter-btn out-tab" onclick="setFilter('out')">
+              <button type="button" id="tabOut" onclick="setFilter('out')">
                 Transaksi Keluar
               </button>
             </div>
@@ -1468,7 +1403,7 @@
               <button
                 type="button"
                 id="btnClearSearch"
-                class="btn-clear-search hidden"
+                class="hidden"
                 aria-label="Hapus pencarian"
                 onclick="clearSearchInput()"
               >
@@ -1488,7 +1423,7 @@
               <button
                 type="button"
                 id="btnResetAllFilters"
-                class="btn-reset-filter hidden"
+                class="hidden"
                 onclick="resetHistoryFilters()"
               >
                 Reset
@@ -1499,15 +1434,15 @@
           <div id="filterSummaryBar" class="filter-summary-box hidden">
             <div id="filterSummaryLabel" class="filter-summary-label">Ringkasan Filter Aktif</div>
             <div class="filter-summary-grid">
-              <div class="filter-stat-pill in">
+              <div>
                 <span>Masuk</span>
                 <strong id="filterSumIn">Rp 0</strong>
               </div>
-              <div class="filter-stat-pill out">
+              <div>
                 <span>Keluar</span>
                 <strong id="filterSumOut">Rp 0</strong>
               </div>
-              <div class="filter-stat-pill">
+              <div>
                 <span>Selisih</span>
                 <strong id="filterSumNet">Rp 0</strong>
               </div>
@@ -1648,7 +1583,9 @@
           <div id="waMessagePreview" class="wa-preview-box"></div>
         </div>
 
-        <button type="submit" class="btn-primary-full wa">Buka WhatsApp & Kirim Pesan</button>
+        <button type="submit" class="btn-primary-full" style="background:var(--wa-btn);">
+          Buka WhatsApp & Kirim Pesan
+        </button>
       </form>
     </div>
   </div>
@@ -1657,7 +1594,7 @@
   <div id="exportModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title" style="color:var(--text);">Download Laporan Excel</h3>
+        <h3 class="modal-title">Download Laporan Excel</h3>
         <button type="button" class="btn-close-modal" onclick="closeExportModal()">✕</button>
       </div>
 
@@ -1686,7 +1623,7 @@
 
         <div id="periodFilterSection" class="form-group hidden">
           <span class="form-label">Filter Waktu</span>
-          <div class="period-tabs" id="periodTabs">
+          <div class="period-tabs">
             <button type="button" id="periodTabDay" class="period-tab-btn active" onclick="setPeriodMode('day')">
               Hari
             </button>
@@ -1721,7 +1658,9 @@
           </div>
         </div>
 
-        <button type="submit" class="btn-primary-full blue">Unduh File (.xlsx)</button>
+        <button type="submit" class="btn-primary-full" style="background:var(--blue-btn);">
+          Unduh File (.xlsx)
+        </button>
       </form>
     </div>
   </div>
@@ -1730,12 +1669,8 @@
   <div id="sheetConfigModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title" style="color:var(--text);">Koneksi Google Sheets</h3>
+        <h3 class="modal-title">Koneksi Google Sheets</h3>
         <button type="button" class="btn-close-modal" onclick="closeSheetConfigModal()">✕</button>
-      </div>
-
-      <div class="help-box">
-        Tempel <b>URL Aplikasi Web (Web App URL)</b> dari Google Apps Script Anda (berakhiran <code>/exec</code>). Setelah terpasang, seluruh pendaftaran akun dan transaksi otomatis tersimpan di Google Sheets.
       </div>
 
       <form id="sheetConfigForm">
@@ -1749,7 +1684,9 @@
           />
         </div>
 
-        <button type="submit" class="btn-primary-full blue">Simpan & Hubungkan Sheet</button>
+        <button type="submit" class="btn-primary-full" style="background:var(--blue-btn);">
+          Simpan & Hubungkan Sheet
+        </button>
       </form>
     </div>
   </div>
@@ -1818,58 +1755,28 @@
       return prefix + Math.abs(value).toLocaleString("id-ID");
     }
 
-    function formatWaNominal(num) {
-      const clean = Math.abs(Number(num) || 0);
-      return "Rp " + clean.toLocaleString("id-ID");
-    }
-
     function formatShortDate(dateStr) {
       const raw = String(dateStr || "").trim();
       const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!match) return raw || "-";
-      const yy = match[1].slice(-2);
-      const mm = match[2];
-      const dd = match[3];
-      return `${dd}.${mm}.${yy}`;
+      return `${match[3]}.${match[2]}.${match[1].slice(-2)}`;
     }
 
     function formatMonthHeading(dateStr) {
       const monthsId = [
-        "JANUARI",
-        "FEBRUARI",
-        "MARET",
-        "APRIL",
-        "MEI",
-        "JUNI",
-        "JULI",
-        "AGUSTUS",
-        "SEPTEMBER",
-        "OKTOBER",
-        "NOVEMBER",
-        "DESEMBER"
+        "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+        "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
       ];
       const match = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
       if (!match) return "BULAN LAINNYA";
-      const year = match[1];
-      const monthIdx = Number(match[2]) - 1;
-      const monthName = monthsId[monthIdx] || match[2];
-      return `BULAN ${monthName} ${year}`;
+      const monthName = monthsId[Number(match[2]) - 1] || match[2];
+      return `BULAN ${monthName} ${match[1]}`;
     }
 
     function formatMonthOptionLabel(ymKey) {
       const monthsId = [
-        "Januari",
-        "Februari",
-        "Maret",
-        "April",
-        "Mei",
-        "Juni",
-        "Juli",
-        "Agustus",
-        "September",
-        "Oktober",
-        "November",
-        "Desember"
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
       ];
       const match = String(ymKey || "").trim().match(/^(\d{4})-(\d{2})$/);
       if (!match) return ymKey;
@@ -1943,10 +1850,7 @@
     function enqueueSyncOperation(op) {
       if (!currentAccount || !getSheetUrl() || currentAccount.mode !== "sheet") return;
 
-      const entry = {
-        ...op,
-        queued_at: new Date().toISOString()
-      };
+      const entry = { ...op, queued_at: new Date().toISOString() };
 
       if (entry.action === "clear_transactions") {
         syncQueue = [entry];
@@ -1999,29 +1903,20 @@
     async function executeSyncOperation(op) {
       if (op.action === "update_transaction") {
         try {
-          await callSheetApi({
-            action: "update_transaction",
-            transaction: op.transaction
-          });
+          await callSheetApi({ action: "update_transaction", transaction: op.transaction });
         } catch {
           await callSheetApi({
             action: "delete_transaction",
             id: op.transaction.id,
             user_id: op.transaction.user_id
           });
-          await callSheetApi({
-            action: "add_transaction",
-            transaction: op.transaction
-          });
+          await callSheetApi({ action: "add_transaction", transaction: op.transaction });
         }
         return;
       }
 
       if (op.action === "add_transaction") {
-        await callSheetApi({
-          action: "add_transaction",
-          transaction: op.transaction
-        });
+        await callSheetApi({ action: "add_transaction", transaction: op.transaction });
         return;
       }
 
@@ -2035,10 +1930,7 @@
       }
 
       if (op.action === "clear_transactions") {
-        await callSheetApi({
-          action: "clear_transactions",
-          user_id: op.user_id
-        });
+        await callSheetApi({ action: "clear_transactions", user_id: op.user_id });
       }
     }
 
@@ -2060,8 +1952,7 @@
 
       try {
         while (syncQueue.length > 0) {
-          const currentOp = syncQueue[0];
-          await executeSyncOperation(currentOp);
+          await executeSyncOperation(syncQueue[0]);
           syncQueue.shift();
           sentCount += 1;
           saveSyncQueueLocal();
@@ -2123,10 +2014,6 @@
       } catch {
         return [];
       }
-    }
-
-    function hasOpenModal() {
-      return document.querySelector(".modal-backdrop:not(.hidden)") !== null;
     }
 
     function startAutoSync() {
@@ -2232,12 +2119,7 @@
             return;
           }
 
-          const newUser = {
-            id: "local_" + Date.now(),
-            accountName,
-            email,
-            password
-          };
+          const newUser = { id: "local_" + Date.now(), accountName, email, password };
           users.push(newUser);
           saveLocalUsers(users);
 
@@ -2270,11 +2152,7 @@
 
       try {
         if (getSheetUrl()) {
-          const res = await callSheetApi({
-            action: "login",
-            identifier,
-            password
-          });
+          const res = await callSheetApi({ action: "login", identifier, password });
 
           currentAccount = {
             id: res.account.id,
@@ -2412,7 +2290,8 @@
       document.getElementById("txDesc").value = target.description || "";
       document.getElementById("txCategory").value = target.category || "";
       document.getElementById("txAmount").value = formatInputRupiah(target.amount);
-      document.getElementById("txDate").value = String(target.tx_date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
+      document.getElementById("txDate").value =
+        String(target.tx_date || "").slice(0, 10) || new Date().toISOString().slice(0, 10);
       document.getElementById("modalSubmitBtn").textContent = "Simpan Perubahan";
       syncTxModalAccent();
 
@@ -2575,7 +2454,7 @@
     async function syncWithSheet(showMsg = true) {
       if (!currentAccount) return;
       if (!getSheetUrl() || currentAccount.mode !== "sheet") {
-        if (!hasOpenModal()) renderAll();
+        renderAll();
         if (showMsg) showToast("Mode lokal aktif (belum terhubung Sheet).");
         return;
       }
@@ -2594,9 +2473,7 @@
         });
         transactions = reconcileWithPendingQueue(res.transactions || []);
         saveTransactionsLocal();
-        if (!hasOpenModal()) {
-          renderAll();
-        }
+        renderAll();
         if (showMsg) {
           if (syncQueue.length > 0) {
             showToast(`Data diperbarui (${syncQueue.length} antrean masih menunggu).`);
@@ -2718,14 +2595,13 @@
         if (t.type === "in") sumIn += amt;
         else if (t.type === "out") sumOut += amt;
       });
-      const net = sumIn - sumOut;
 
       if (labelEl) {
         labelEl.textContent = buildActiveFilterCaption();
       }
       inEl.textContent = formatRupiah(sumIn);
       outEl.textContent = formatRupiah(sumOut);
-      netEl.textContent = formatRupiah(net);
+      netEl.textContent = formatRupiah(sumIn - sumOut);
       box.classList.remove("hidden");
     }
 
@@ -2736,11 +2612,10 @@
       const totalOut = transactions
         .filter((t) => t.type === "out")
         .reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-      const balance = totalIn - totalOut;
 
       document.getElementById("totalInDisplay").textContent = formatRupiah(totalIn);
       document.getElementById("totalOutDisplay").textContent = formatRupiah(totalOut);
-      document.getElementById("balanceDisplay").textContent = formatRupiah(balance);
+      document.getElementById("balanceDisplay").textContent = formatRupiah(totalIn - totalOut);
     }
 
     function renderTransactions() {
@@ -2797,14 +2672,14 @@
           return `
             <div class="tx-item">
               <div class="tx-left">
-                <div class="tx-dot ${t.type}">${sign}</div>
+                <div class="${t.type}">${sign}</div>
                 <div class="tx-info">
                   <div class="tx-desc">${escapeHtml(t.description)}</div>
                   <div class="tx-meta">${escapeHtml(metaParts.join(" • "))}</div>
                 </div>
               </div>
               <div class="tx-right">
-                <div class="tx-nominal ${t.type}">${sign} ${formatRupiah(t.amount)}</div>
+                <div class="${t.type}">${sign} ${formatRupiah(t.amount)}</div>
                 <div class="tx-actions">
                   <button type="button" class="btn-edit-tx" onclick="openEditTxModal('${escapeHtml(t.id)}')">Edit</button>
                   <button type="button" class="btn-del-tx" onclick="deleteTx('${escapeHtml(t.id)}')">Hapus</button>
@@ -2814,6 +2689,50 @@
           `;
         })
         .join("");
+    }
+
+    function formatWaExpenseReport(accountTitle, expenseList) {
+      const header = `Rekap Pengeluaran ${accountTitle} :`;
+      if (!expenseList.length) {
+        return `${header}\n\nBelum ada data pengeluaran pada pilihan ini.`;
+      }
+
+      const separator = "----------------------------------------------------";
+      const groups = [];
+      const groupMap = new Map();
+      let grandTotal = 0;
+
+      expenseList.forEach((tx) => {
+        const key = getMonthGroupKey(tx.tx_date);
+        if (!groupMap.has(key)) {
+          const group = {
+            key,
+            heading: formatMonthHeading(tx.tx_date),
+            items: [],
+            subtotal: 0
+          };
+          groupMap.set(key, group);
+          groups.push(group);
+        }
+        const amt = Math.abs(Number(tx.amount) || 0);
+        groupMap.get(key).items.push(tx);
+        groupMap.get(key).subtotal += amt;
+        grandTotal += amt;
+      });
+
+      let runningNumber = 0;
+      const groupBlocks = groups.map((group) => {
+        const lines = group.items.map((t) => {
+          runningNumber += 1;
+          const tglShort = formatShortDate(t.tx_date);
+          const desc = String(t.description || "").trim();
+          const nom = formatRupiah(Math.abs(Number(t.amount) || 0));
+          return `${runningNumber}. ${tglShort} ${desc} ${nom}`;
+        });
+        return `${group.heading}\n\n${lines.join("\n")}\n\nSubtotal ${group.heading}: ${formatRupiah(group.subtotal)}`;
+      });
+
+      return `${header}\n\n${groupBlocks.join(`\n\n${separator}\n`)}\n\n${separator}\nGRAND TOTAL PENGELUARAN: ${formatRupiah(grandTotal)}`;
     }
 
     function renderDesktopWaPreview() {
@@ -2829,47 +2748,16 @@
           return String(a.created_at || "").localeCompare(String(b.created_at || ""));
         });
 
-      const header = `Rekap Pengeluaran ${accountTitle} :`;
-      if (sortedOut.length === 0) {
-        desktopBox.textContent = `${header}\n\nBelum ada data pengeluaran.`;
-        return;
-      }
-
-      const separator = "----------------------------------------------------";
-      const groups = [];
-      const groupMap = new Map();
-
-      sortedOut.forEach((tx) => {
-        const key = getMonthGroupKey(tx.tx_date);
-        if (!groupMap.has(key)) {
-          groupMap.set(key, { key, heading: formatMonthHeading(tx.tx_date), items: [] });
-          groups.push(groupMap.get(key));
-        }
-        groupMap.get(key).items.push(tx);
-      });
-
-      let runningNumber = 0;
-      const groupBlocks = groups.map((group) => {
-        const lines = group.items.map((t) => {
-          runningNumber += 1;
-          return `${runningNumber}. ${formatShortDate(t.tx_date)} ${String(t.description || "").trim()} ${formatWaNominal(t.amount)}`;
-        });
-        return `${group.heading}\n\n${lines.join("\n")}`;
-      });
-
-      desktopBox.textContent = `${header}\n\n${groupBlocks.join(`\n\n${separator}\n`)}`;
+      desktopBox.textContent = formatWaExpenseReport(accountTitle, sortedOut);
     }
 
     function copyDesktopWaPreview() {
       const text = document.getElementById("desktopWaPreview")?.textContent || "";
-      if (!text) return;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-          showToast("Teks rekap WA berhasil disalin.");
-        }).catch(() => {
-          showToast("Gagal menyalin teks.");
-        });
-      }
+      if (!text || !navigator.clipboard?.writeText) return;
+      navigator.clipboard
+        .writeText(text)
+        .then(() => showToast("Teks rekap WA berhasil disalin."))
+        .catch(() => showToast("Gagal menyalin teks."));
     }
 
     function renderAll() {
@@ -2893,18 +2781,10 @@
       const today = new Date().toISOString().slice(0, 10);
       const thisMonth = today.slice(0, 7);
 
-      if (!document.getElementById("waStartDate").value) {
-        document.getElementById("waStartDate").value = today;
-      }
-      if (!document.getElementById("waEndDate").value) {
-        document.getElementById("waEndDate").value = today;
-      }
-      if (!document.getElementById("waStartMonth").value) {
-        document.getElementById("waStartMonth").value = thisMonth;
-      }
-      if (!document.getElementById("waEndMonth").value) {
-        document.getElementById("waEndMonth").value = thisMonth;
-      }
+      if (!document.getElementById("waStartDate").value) document.getElementById("waStartDate").value = today;
+      if (!document.getElementById("waEndDate").value) document.getElementById("waEndDate").value = today;
+      if (!document.getElementById("waStartMonth").value) document.getElementById("waStartMonth").value = thisMonth;
+      if (!document.getElementById("waEndMonth").value) document.getElementById("waEndMonth").value = thisMonth;
 
       onWaOptionChange();
       document.getElementById("waModal").classList.remove("hidden");
@@ -2915,8 +2795,7 @@
     }
 
     function getSelectedWaMode() {
-      const checked = document.querySelector('input[name="waMode"]:checked');
-      return checked ? checked.value : "all";
+      return document.querySelector('input[name="waMode"]:checked')?.value || "all";
     }
 
     function onWaOptionChange() {
@@ -2956,42 +2835,7 @@
           ? filterTransactionsByPeriod(sortedOut, waPeriodMode, startDate, endDate, startMonth, endMonth)
           : sortedOut;
 
-      const header = `Rekap Pengeluaran ${accountTitle} :`;
-      if (filteredOut.length === 0) {
-        return `${header}\n\nBelum ada data pengeluaran pada pilihan ini.`;
-      }
-
-      const separator = "----------------------------------------------------";
-      const groups = [];
-      const groupMap = new Map();
-
-      filteredOut.forEach((tx) => {
-        const key = getMonthGroupKey(tx.tx_date);
-        if (!groupMap.has(key)) {
-          const group = {
-            key,
-            heading: formatMonthHeading(tx.tx_date),
-            items: []
-          };
-          groupMap.set(key, group);
-          groups.push(group);
-        }
-        groupMap.get(key).items.push(tx);
-      });
-
-      let runningNumber = 0;
-      const groupBlocks = groups.map((group) => {
-        const lines = group.items.map((t) => {
-          runningNumber += 1;
-          const tglShort = formatShortDate(t.tx_date);
-          const desc = String(t.description || "").trim();
-          const nom = formatWaNominal(t.amount);
-          return `${runningNumber}. ${tglShort} ${desc} ${nom}`;
-        });
-        return `${group.heading}\n\n${lines.join("\n")}`;
-      });
-
-      return `${header}\n\n${groupBlocks.join(`\n\n${separator}\n`)}`;
+      return formatWaExpenseReport(accountTitle, filteredOut);
     }
 
     function refreshWaPreview() {
@@ -3023,18 +2867,10 @@
       const today = new Date().toISOString().slice(0, 10);
       const thisMonth = today.slice(0, 7);
 
-      if (!document.getElementById("expStartDate").value) {
-        document.getElementById("expStartDate").value = today;
-      }
-      if (!document.getElementById("expEndDate").value) {
-        document.getElementById("expEndDate").value = today;
-      }
-      if (!document.getElementById("expStartMonth").value) {
-        document.getElementById("expStartMonth").value = thisMonth;
-      }
-      if (!document.getElementById("expEndMonth").value) {
-        document.getElementById("expEndMonth").value = thisMonth;
-      }
+      if (!document.getElementById("expStartDate").value) document.getElementById("expStartDate").value = today;
+      if (!document.getElementById("expEndDate").value) document.getElementById("expEndDate").value = today;
+      if (!document.getElementById("expStartMonth").value) document.getElementById("expStartMonth").value = thisMonth;
+      if (!document.getElementById("expEndMonth").value) document.getElementById("expEndMonth").value = thisMonth;
 
       onExportOptionChange();
       document.getElementById("exportModal").classList.remove("hidden");
@@ -3045,8 +2881,7 @@
     }
 
     function getSelectedExportMode() {
-      const checked = document.querySelector('input[name="exportMode"]:checked');
-      return checked ? checked.value : "all";
+      return document.querySelector('input[name="exportMode"]:checked')?.value || "all";
     }
 
     function onExportOptionChange() {
@@ -3063,11 +2898,7 @@
 
       if (mode === "range") {
         allTimeBtn.classList.add("hidden");
-        if (exportPeriodMode === "all_time") {
-          setPeriodMode("day");
-        } else {
-          setPeriodMode(exportPeriodMode);
-        }
+        setPeriodMode(exportPeriodMode === "all_time" ? "day" : exportPeriodMode);
       } else {
         allTimeBtn.classList.remove("hidden");
         setPeriodMode(exportPeriodMode);
@@ -3116,18 +2947,13 @@
       e.preventDefault();
       try {
         const mode = getSelectedExportMode();
-        const startDate = document.getElementById("expStartDate").value;
-        const endDate = document.getElementById("expEndDate").value;
-        const startMonth = document.getElementById("expStartMonth").value;
-        const endMonth = document.getElementById("expEndMonth").value;
-
         exportExcelReport({
           mode,
           periodMode: mode === "all" ? "all_time" : exportPeriodMode,
-          startDate,
-          endDate,
-          startMonth,
-          endMonth
+          startDate: document.getElementById("expStartDate").value,
+          endDate: document.getElementById("expEndDate").value,
+          startMonth: document.getElementById("expStartMonth").value,
+          endMonth: document.getElementById("expEndMonth").value
         });
         closeExportModal();
       } catch (err) {
@@ -3203,14 +3029,8 @@
         ["", "Sisa Saldo Akhir", "", "", finalBalance, "", "", ""],
         ["", "", "", "", "", "", "", ""],
         [
-          "",
-          "No",
-          "Tanggal",
-          "Uraian / Keterangan",
-          "Kategori",
-          "Uang Masuk (Rp)",
-          "Uang Keluar (Rp)",
-          "Saldo Berjalan (Rp)"
+          "", "No", "Tanggal", "Uraian / Keterangan",
+          "Kategori", "Uang Masuk (Rp)", "Uang Keluar (Rp)", "Saldo Berjalan (Rp)"
         ]
       ];
 
@@ -3263,14 +3083,8 @@
         ];
 
         ws["!cols"] = [
-          { wch: 4 },
-          { wch: 7 },
-          { wch: 15 },
-          { wch: 34 },
-          { wch: 16 },
-          { wch: 19 },
-          { wch: 19 },
-          { wch: 21 }
+          { wch: 4 }, { wch: 7 }, { wch: 15 }, { wch: 34 },
+          { wch: 16 }, { wch: 19 }, { wch: 19 }, { wch: 21 }
         ];
 
         ["E8", "E9", "E10"].forEach((ref) => {
