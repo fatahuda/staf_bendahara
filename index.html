@@ -22,6 +22,9 @@
       --blue-btn: #2563eb;
       --green-bg: #ecfdf5;
       --green-text: #047857;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+      --amber-text: #b45309;
       --wa-btn: #16a34a;
       --dark-btn: #0f172a;
       --shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
@@ -392,6 +395,7 @@
       justify-content: space-between;
       gap: 10px;
       position: relative;
+      flex-wrap: wrap;
     }
 
     .balance-pill {
@@ -421,6 +425,22 @@
       align-items: center;
       gap: 8px;
       flex-shrink: 0;
+    }
+
+    .queue-badge {
+      border: 1px solid var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .queue-badge:hover {
+      background: #fef3c7;
     }
 
     .btn-sync {
@@ -1361,7 +1381,16 @@
           </div>
 
           <div class="sync-controls">
-            <button type="button" id="btnSyncNow" class="btn-sync" onclick="syncWithSheet(true)">
+            <button
+              type="button"
+              id="queueStatusBadge"
+              class="queue-badge hidden"
+              title="Klik untuk kirim ulang antrean yang tertunda"
+              onclick="flushSyncQueue(true)"
+            >
+              0 antrean
+            </button>
+            <button type="button" id="btnSyncNow" class="btn-sync" onclick="handleManualRefresh()">
               <span>↻</span> Refresh
             </button>
             <button type="button" id="menuToggleBtn" class="btn-menu-dark" aria-label="Menu">
@@ -1736,12 +1765,14 @@
 
     let currentAccount = null;
     let transactions = [];
+    let syncQueue = [];
     let activeFilter = "all";
     let searchQuery = "";
     let activeMonthFilter = "all";
     let exportPeriodMode = "day";
     let waPeriodMode = "day";
     let autoSyncTimer = null;
+    let isFlushingQueue = false;
 
     function getSheetUrl() {
       return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
@@ -1868,11 +1899,186 @@
       this.value = rawValue > 0 ? formatInputRupiah(rawValue) : "";
     });
 
-    function getTxStorageKey(account) {
-      const safeId = (account.id || account.email || account.accountName || "default")
+    function getAccountSlug(account) {
+      return (account?.id || account?.email || account?.accountName || "default")
         .toLowerCase()
         .replace(/[^a-z0-9]/g, "_");
-      return "kas_app_tx_v3_" + safeId;
+    }
+
+    function getTxStorageKey(account) {
+      return "kas_app_tx_v3_" + getAccountSlug(account);
+    }
+
+    function getSyncQueueStorageKey(account) {
+      return "kas_app_sync_queue_v3_" + getAccountSlug(account);
+    }
+
+    function saveSyncQueueLocal() {
+      if (!currentAccount) return;
+      localStorage.setItem(getSyncQueueStorageKey(currentAccount), JSON.stringify(syncQueue));
+      renderQueueBadge();
+    }
+
+    function loadSyncQueueLocal() {
+      if (!currentAccount) return [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem(getSyncQueueStorageKey(currentAccount)) || "[]");
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function renderQueueBadge() {
+      const badge = document.getElementById("queueStatusBadge");
+      if (!badge) return;
+      if (!syncQueue.length || !currentAccount || currentAccount.mode !== "sheet") {
+        badge.classList.add("hidden");
+        return;
+      }
+      badge.textContent = `${syncQueue.length} antrean`;
+      badge.classList.remove("hidden");
+    }
+
+    function enqueueSyncOperation(op) {
+      if (!currentAccount || !getSheetUrl() || currentAccount.mode !== "sheet") return;
+
+      const entry = {
+        ...op,
+        queued_at: new Date().toISOString()
+      };
+
+      if (entry.action === "clear_transactions") {
+        syncQueue = [entry];
+        saveSyncQueueLocal();
+        return;
+      }
+
+      if (entry.action === "update_transaction" && entry.transaction?.id) {
+        const targetId = String(entry.transaction.id);
+        const pendingAddIdx = syncQueue.findIndex(
+          (q) => q.action === "add_transaction" && String(q.transaction?.id) === targetId
+        );
+        if (pendingAddIdx !== -1) {
+          syncQueue[pendingAddIdx] = {
+            ...syncQueue[pendingAddIdx],
+            transaction: entry.transaction,
+            queued_at: entry.queued_at
+          };
+          saveSyncQueueLocal();
+          return;
+        }
+
+        syncQueue = syncQueue.filter(
+          (q) => !(q.action === "update_transaction" && String(q.transaction?.id) === targetId)
+        );
+      }
+
+      if (entry.action === "delete_transaction" && entry.id) {
+        const targetId = String(entry.id);
+        const hadPendingAdd = syncQueue.some(
+          (q) => q.action === "add_transaction" && String(q.transaction?.id) === targetId
+        );
+        syncQueue = syncQueue.filter(
+          (q) =>
+            !(
+              (q.action === "add_transaction" || q.action === "update_transaction") &&
+              String(q.transaction?.id) === targetId
+            )
+        );
+        if (hadPendingAdd) {
+          saveSyncQueueLocal();
+          return;
+        }
+      }
+
+      syncQueue.push(entry);
+      saveSyncQueueLocal();
+    }
+
+    async function executeSyncOperation(op) {
+      if (op.action === "update_transaction") {
+        try {
+          await callSheetApi({
+            action: "update_transaction",
+            transaction: op.transaction
+          });
+        } catch {
+          await callSheetApi({
+            action: "delete_transaction",
+            id: op.transaction.id,
+            user_id: op.transaction.user_id
+          });
+          await callSheetApi({
+            action: "add_transaction",
+            transaction: op.transaction
+          });
+        }
+        return;
+      }
+
+      if (op.action === "add_transaction") {
+        await callSheetApi({
+          action: "add_transaction",
+          transaction: op.transaction
+        });
+        return;
+      }
+
+      if (op.action === "delete_transaction") {
+        await callSheetApi({
+          action: "delete_transaction",
+          id: op.id,
+          user_id: op.user_id
+        });
+        return;
+      }
+
+      if (op.action === "clear_transactions") {
+        await callSheetApi({
+          action: "clear_transactions",
+          user_id: op.user_id
+        });
+      }
+    }
+
+    async function flushSyncQueue(showMsg = false) {
+      if (!currentAccount || !getSheetUrl() || currentAccount.mode !== "sheet") return true;
+      if (!syncQueue.length) {
+        renderQueueBadge();
+        return true;
+      }
+      if (!navigator.onLine) {
+        if (showMsg) showToast("Koneksi offline. Antrean akan dikirim otomatis saat online.");
+        return false;
+      }
+      if (isFlushingQueue) return false;
+
+      isFlushingQueue = true;
+      const initialCount = syncQueue.length;
+      let sentCount = 0;
+
+      try {
+        while (syncQueue.length > 0) {
+          const currentOp = syncQueue[0];
+          await executeSyncOperation(currentOp);
+          syncQueue.shift();
+          sentCount += 1;
+          saveSyncQueueLocal();
+        }
+        if (showMsg && sentCount > 0) {
+          showToast(`${sentCount} antrean sinkronisasi berhasil dikirim ke Sheet.`);
+        }
+        return true;
+      } catch {
+        if (showMsg) {
+          showToast(`Masih ada ${syncQueue.length} antrean tertunda (${sentCount}/${initialCount} terkirim).`);
+        }
+        return false;
+      } finally {
+        isFlushingQueue = false;
+        renderQueueBadge();
+      }
     }
 
     function showToast(msg) {
@@ -1969,6 +2175,7 @@
           await callSheetApi({ action: "ping" });
           showToast("Berhasil terhubung ke Google Sheets!");
           startAutoSync();
+          await flushSyncQueue(true);
         } catch (err) {
           showToast("URL tersimpan, cek izin akses script: " + err.message);
         }
@@ -2008,7 +2215,9 @@
           };
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           transactions = [];
+          syncQueue = [];
           saveTransactionsLocal();
+          saveSyncQueueLocal();
           showToast("Akun berhasil dibuat di Google Sheets!");
           enterDashboard();
         } else {
@@ -2035,6 +2244,7 @@
           currentAccount = { id: newUser.id, accountName, email, mode: "local" };
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           transactions = loadTransactionsLocal();
+          syncQueue = [];
           showToast("Akun lokal berhasil dibuat!");
           enterDashboard();
         }
@@ -2095,6 +2305,7 @@
           };
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           transactions = loadTransactionsLocal();
+          syncQueue = [];
           showToast("Berhasil masuk (mode lokal)!");
           enterDashboard();
         }
@@ -2116,6 +2327,7 @@
       document.getElementById("dropdownEmail").textContent = currentAccount.email;
 
       transactions = loadTransactionsLocal();
+      syncQueue = loadSyncQueueLocal();
       renderAll();
 
       if (getSheetUrl() && currentAccount.mode === "sheet") {
@@ -2130,6 +2342,8 @@
       localStorage.removeItem(SESSION_KEY);
       currentAccount = null;
       transactions = [];
+      syncQueue = [];
+      renderQueueBadge();
       document.getElementById("dashboardView").classList.add("hidden");
       document.getElementById("authView").classList.remove("hidden");
       showToast("Anda telah keluar dari akun.");
@@ -2143,7 +2357,7 @@
 
     window.addEventListener("online", function () {
       if (currentAccount && getSheetUrl() && currentAccount.mode === "sheet") {
-        syncWithSheet(false);
+        syncWithSheet(true);
       }
     });
 
@@ -2246,30 +2460,15 @@
 
         transactions[idx] = updatedTx;
         saveTransactionsLocal();
+        enqueueSyncOperation({ action: "update_transaction", transaction: updatedTx });
         renderAll();
         closeTxModal();
         showToast("Perubahan transaksi disimpan.");
 
         if (getSheetUrl() && currentAccount.mode === "sheet") {
-          try {
-            await callSheetApi({
-              action: "update_transaction",
-              transaction: updatedTx
-            });
-          } catch (err) {
-            try {
-              await callSheetApi({
-                action: "delete_transaction",
-                id: updatedTx.id,
-                user_id: currentAccount.id
-              });
-              await callSheetApi({
-                action: "add_transaction",
-                transaction: updatedTx
-              });
-            } catch (fallbackErr) {
-              showToast("Tersimpan lokal, gagal sinkron edit ke Sheet: " + fallbackErr.message);
-            }
+          const flushed = await flushSyncQueue(false);
+          if (!flushed) {
+            showToast("Tersimpan lokal & masuk antrean sinkronisasi otomatis.");
           }
         }
         return;
@@ -2288,18 +2487,15 @@
 
       transactions.unshift(newTx);
       saveTransactionsLocal();
+      enqueueSyncOperation({ action: "add_transaction", transaction: newTx });
       renderAll();
       closeTxModal();
       showToast(type === "in" ? "Uang masuk tercatat." : "Uang keluar tercatat.");
 
       if (getSheetUrl() && currentAccount.mode === "sheet") {
-        try {
-          await callSheetApi({
-            action: "add_transaction",
-            transaction: newTx
-          });
-        } catch (err) {
-          showToast("Tersimpan lokal, gagal kirim ke Sheet: " + err.message);
+        const flushed = await flushSyncQueue(false);
+        if (!flushed) {
+          showToast("Tersimpan lokal & masuk antrean sinkronisasi otomatis.");
         }
       }
     });
@@ -2308,18 +2504,18 @@
       if (!confirm("Hapus transaksi ini?")) return;
       transactions = transactions.filter((item) => item.id !== id);
       saveTransactionsLocal();
+      enqueueSyncOperation({
+        action: "delete_transaction",
+        id,
+        user_id: currentAccount.id
+      });
       renderAll();
       showToast("Transaksi dihapus.");
 
       if (getSheetUrl() && currentAccount?.mode === "sheet") {
-        try {
-          await callSheetApi({
-            action: "delete_transaction",
-            id,
-            user_id: currentAccount.id
-          });
-        } catch (err) {
-          showToast("Gagal hapus di Sheet: " + err.message);
+        const flushed = await flushSyncQueue(false);
+        if (!flushed) {
+          showToast("Dihapus lokal & masuk antrean sinkronisasi otomatis.");
         }
       }
     }
@@ -2329,19 +2525,51 @@
       if (!confirm("Hapus SEMUA riwayat transaksi pada akun ini?")) return;
       transactions = [];
       saveTransactionsLocal();
+      enqueueSyncOperation({
+        action: "clear_transactions",
+        user_id: currentAccount.id
+      });
       renderAll();
       showToast("Semua transaksi dihapus.");
 
       if (getSheetUrl() && currentAccount?.mode === "sheet") {
-        try {
-          await callSheetApi({
-            action: "clear_transactions",
-            user_id: currentAccount.id
-          });
-        } catch (err) {
-          showToast("Gagal bersihkan di Sheet: " + err.message);
+        const flushed = await flushSyncQueue(false);
+        if (!flushed) {
+          showToast("Dibersihkan lokal & masuk antrean sinkronisasi otomatis.");
         }
       }
+    }
+
+    async function handleManualRefresh() {
+      if (syncQueue.length > 0 && getSheetUrl() && currentAccount?.mode === "sheet") {
+        await flushSyncQueue(false);
+      }
+      await syncWithSheet(true);
+    }
+
+    function reconcileWithPendingQueue(remoteList) {
+      if (!syncQueue.length) return remoteList;
+
+      const map = new Map();
+      (remoteList || []).forEach((tx) => {
+        if (tx && tx.id) map.set(String(tx.id), tx);
+      });
+
+      syncQueue.forEach((op) => {
+        if (op.action === "clear_transactions") {
+          map.clear();
+        } else if (op.action === "add_transaction" || op.action === "update_transaction") {
+          if (op.transaction?.id) {
+            map.set(String(op.transaction.id), op.transaction);
+          }
+        } else if (op.action === "delete_transaction" && op.id) {
+          map.delete(String(op.id));
+        }
+      });
+
+      return Array.from(map.values()).sort((a, b) =>
+        String(b.created_at || "").localeCompare(String(a.created_at || ""))
+      );
     }
 
     async function syncWithSheet(showMsg = true) {
@@ -2352,6 +2580,10 @@
         return;
       }
 
+      if (syncQueue.length > 0 && navigator.onLine) {
+        await flushSyncQueue(false);
+      }
+
       const btn = document.getElementById("btnSyncNow");
       if (btn) btn.disabled = true;
 
@@ -2360,16 +2592,23 @@
           action: "get_transactions",
           user_id: currentAccount.id
         });
-        transactions = res.transactions || [];
+        transactions = reconcileWithPendingQueue(res.transactions || []);
         saveTransactionsLocal();
         if (!hasOpenModal()) {
           renderAll();
         }
-        if (showMsg) showToast("Data berhasil di-refresh dari Google Sheets.");
+        if (showMsg) {
+          if (syncQueue.length > 0) {
+            showToast(`Data diperbarui (${syncQueue.length} antrean masih menunggu).`);
+          } else {
+            showToast("Data berhasil di-refresh dari Google Sheets.");
+          }
+        }
       } catch (err) {
         if (showMsg) showToast("Gagal refresh: " + err.message);
       } finally {
         if (btn) btn.disabled = false;
+        renderQueueBadge();
       }
     }
 
@@ -2637,6 +2876,7 @@
       renderSummary();
       renderTransactions();
       renderDesktopWaPreview();
+      renderQueueBadge();
     }
 
     function escapeHtml(str) {
@@ -3072,7 +3312,7 @@
     function exportJSON() {
       document.getElementById("accountDropdown")?.classList.add("hidden");
       const payload = JSON.stringify(
-        { account: currentAccount, exportedAt: new Date().toISOString(), transactions },
+        { account: currentAccount, exportedAt: new Date().toISOString(), transactions, pendingQueue: syncQueue },
         null,
         2
       );
