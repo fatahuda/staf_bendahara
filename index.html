@@ -679,6 +679,66 @@
       color: var(--text);
     }
 
+    /* Ringkasan Nominal Sesuai Filter / Bulan Aktif */
+    .filter-summary-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .filter-summary-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .filter-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .filter-stat-pill {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 9px;
+      min-width: 0;
+    }
+
+    .filter-stat-pill span {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .filter-stat-pill strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .filter-stat-pill.in strong {
+      color: var(--pink-text);
+    }
+
+    .filter-stat-pill.out strong {
+      color: var(--blue-text);
+    }
+
     .tx-list {
       display: flex;
       flex-direction: column;
@@ -1084,6 +1144,23 @@
         gap: 10px;
       }
 
+      .filter-summary-box {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 14px;
+      }
+
+      .filter-summary-grid {
+        min-width: 420px;
+        gap: 10px;
+      }
+
+      .filter-stat-pill strong {
+        font-size: 13px;
+      }
+
       .tx-list {
         display: flex;
         flex-direction: column;
@@ -1390,6 +1467,24 @@
             </div>
           </div>
 
+          <div id="filterSummaryBar" class="filter-summary-box hidden">
+            <div id="filterSummaryLabel" class="filter-summary-label">Ringkasan Filter Aktif</div>
+            <div class="filter-summary-grid">
+              <div class="filter-stat-pill in">
+                <span>Masuk</span>
+                <strong id="filterSumIn">Rp 0</strong>
+              </div>
+              <div class="filter-stat-pill out">
+                <span>Keluar</span>
+                <strong id="filterSumOut">Rp 0</strong>
+              </div>
+              <div class="filter-stat-pill">
+                <span>Selisih</span>
+                <strong id="filterSumNet">Rp 0</strong>
+              </div>
+            </div>
+          </div>
+
           <div id="txListContainer" class="tx-list">
             <div class="empty-state">Belum ada transaksi tercatat.</div>
           </div>
@@ -1633,7 +1728,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxRP6YdwlvTaU8N9UvnDCvT5AH8A3f-YnSAQgovhre8FWpXkJNhMs5MzGlBUEYVLIQj/exec";
+    const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxk2DqsKcLzXzbz97w1YSSBwztz5cYQR2p03ZDDZNm82ID5StxWyc4bkrfNktP3lORG/exec";
 
     const GAS_URL_STORAGE = "kas_gas_webapp_url_v1";
     const SESSION_KEY = "kas_app_session_v3";
@@ -2347,6 +2442,54 @@
       selectEl.value = activeMonthFilter;
     }
 
+    function buildActiveFilterCaption() {
+      const parts = [];
+      if (activeMonthFilter !== "all") {
+        parts.push(`Bulan ${formatMonthOptionLabel(activeMonthFilter)}`);
+      }
+      if (activeFilter === "in") {
+        parts.push("Transaksi Masuk");
+      } else if (activeFilter === "out") {
+        parts.push("Transaksi Keluar");
+      }
+      if (searchQuery) {
+        parts.push(`Kata kunci "${searchQuery}"`);
+      }
+      return parts.length > 0 ? `Ringkasan: ${parts.join(" • ")}` : "Ringkasan Semua Data";
+    }
+
+    function renderFilterSummary(filteredList, hasAnyFilter) {
+      const box = document.getElementById("filterSummaryBar");
+      const labelEl = document.getElementById("filterSummaryLabel");
+      const inEl = document.getElementById("filterSumIn");
+      const outEl = document.getElementById("filterSumOut");
+      const netEl = document.getElementById("filterSumNet");
+
+      if (!box || !inEl || !outEl || !netEl) return;
+
+      if (!hasAnyFilter) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      let sumIn = 0;
+      let sumOut = 0;
+      filteredList.forEach((t) => {
+        const amt = Number(t.amount) || 0;
+        if (t.type === "in") sumIn += amt;
+        else if (t.type === "out") sumOut += amt;
+      });
+      const net = sumIn - sumOut;
+
+      if (labelEl) {
+        labelEl.textContent = buildActiveFilterCaption();
+      }
+      inEl.textContent = formatRupiah(sumIn);
+      outEl.textContent = formatRupiah(sumOut);
+      netEl.textContent = formatRupiah(net);
+      box.classList.remove("hidden");
+    }
+
     function renderSummary() {
       const totalIn = transactions
         .filter((t) => t.type === "in")
@@ -2391,6 +2534,8 @@
         }
         return true;
       });
+
+      renderFilterSummary(filtered, hasAnyFilter);
 
       badge.textContent = hasAnyFilter
         ? `${filtered.length} / ${transactions.length} transaksi`
