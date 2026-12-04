@@ -1,0 +1,26 @@
+{
+  "name": "Staf Bendahara — Buku Kas",
+  "short_name": "Staf Bendahara",
+  "description": "Aplikasi pencatatan kas masuk/keluar, rekap WhatsApp, dan laporan Excel staf bendahara.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f172a",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
