@@ -1,4 +1,4 @@
-const CACHE_NAME = "staf-bendahara-pwa-v1";
+const CACHE_NAME = "staf-bendahara-pwa-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
