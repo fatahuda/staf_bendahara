@@ -198,6 +198,14 @@
       background: #ffffff;
     }
 
+    textarea.form-input {
+      resize: vertical;
+      min-height: 82px;
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
     /* Category Chips & Duplicate Warning */
     .category-chips {
       display: flex;
@@ -388,12 +396,24 @@
       background: var(--blue-btn);
     }
 
+    .wa-actions-stack {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 420px) {
+      .wa-actions-stack {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
     .btn-wa-quick {
       width: 100%;
       border: none;
       border-radius: 15px;
-      padding: 13px 14px;
-      font-size: 13.5px;
+      padding: 12px 12px;
+      font-size: 12.5px;
       font-weight: 700;
       color: #ffffff;
       background: var(--wa-btn);
@@ -401,8 +421,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       box-shadow: var(--shadow);
+      line-height: 1.25;
+      text-align: center;
+    }
+
+    .btn-wa-quick.in-wa {
+      background: #0d9488;
     }
 
     .btn-wa-quick:active {
@@ -507,7 +533,7 @@
       position: absolute;
       right: 14px;
       top: 60px;
-      width: 255px;
+      width: 268px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -923,6 +949,32 @@
       display: none;
     }
 
+    .desktop-wa-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .desktop-wa-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .desktop-wa-tab.active {
+      background: #ffffff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -943,7 +995,7 @@
 
     .modal-card {
       width: 100%;
-      max-width: 440px;
+      max-width: 460px;
       background: #ffffff;
       border-radius: 22px;
       padding: 22px 20px;
@@ -1077,8 +1129,50 @@
     }
 
     .desktop-wa-box {
-      max-height: 290px;
+      max-height: 270px;
       margin-bottom: 0;
+    }
+
+    .template-help-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .template-help-box code {
+      background: #e2e8f0;
+      color: var(--text);
+      padding: 1px 5px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .template-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-secondary-outline {
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 13px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary-outline:hover {
+      background: #f8fafc;
     }
 
     /* Toast */
@@ -1371,9 +1465,14 @@
           </button>
         </section>
 
-        <button type="button" class="btn-wa-quick" onclick="openWaModal()">
-          <span>💬</span> Kirim Rekap Pengeluaran ke WA
-        </button>
+        <section class="wa-actions-stack">
+          <button type="button" class="btn-wa-quick in-wa" onclick="openWaModal('in')">
+            <span>💬</span> Kirim Rekap Masuk (WA)
+          </button>
+          <button type="button" class="btn-wa-quick" onclick="openWaModal('out')">
+            <span>💬</span> Kirim Rekap Keluar (WA)
+          </button>
+        </section>
 
         <section class="sync-card">
           <div class="balance-pill">
@@ -1404,8 +1503,14 @@
               <p id="dropdownName">Nama Akun</p>
               <p id="dropdownEmail">email@domain.com</p>
             </div>
-            <button type="button" class="dropdown-item wa-item" onclick="openWaModal()">
+            <button type="button" class="dropdown-item wa-item" onclick="openWaModal('in')">
+              💬 Kirim Rekap Uang Masuk (WA)
+            </button>
+            <button type="button" class="dropdown-item wa-item" onclick="openWaModal('out')">
               💬 Kirim Rekap Pengeluaran (WA)
+            </button>
+            <button type="button" class="dropdown-item" onclick="openWaTemplateModal()">
+              ✍️ Atur Template Format WA
             </button>
             <button type="button" class="dropdown-item" onclick="openExportModal()">
               📊 Download Laporan Excel (.xlsx)
@@ -1429,6 +1534,24 @@
           <div class="desktop-side-head">
             <span>Pratinjau Format WA</span>
             <button type="button" onclick="copyDesktopWaPreview()">Salin Teks</button>
+          </div>
+          <div class="desktop-wa-tabs">
+            <button
+              type="button"
+              id="desktopWaTabOut"
+              class="desktop-wa-tab active"
+              onclick="setDesktopWaPreviewType('out')"
+            >
+              Pengeluaran
+            </button>
+            <button
+              type="button"
+              id="desktopWaTabIn"
+              class="desktop-wa-tab"
+              onclick="setDesktopWaPreviewType('in')"
+            >
+              Uang Masuk
+            </button>
           </div>
           <div id="desktopWaPreview" class="wa-preview-box desktop-wa-box"></div>
         </aside>
@@ -1593,21 +1716,33 @@
     </div>
   </div>
 
-  <!-- MODAL KIRIM REKAP PENGELUARAN KE WA -->
+  <!-- MODAL KIRIM REKAP UANG MASUK / PENGELUARAN KE WA -->
   <div id="waModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-head">
-        <h3 class="modal-title" style="color:var(--wa-btn);">Kirim Rekap Pengeluaran (WA)</h3>
+        <h3 id="waModalTitle" class="modal-title" style="color:var(--wa-btn);">Kirim Rekap ke WA</h3>
         <button type="button" class="btn-close-modal" onclick="closeWaModal()">✕</button>
       </div>
 
       <form id="waForm">
         <div class="form-group">
-          <span class="form-label">Pilihan Cakupan Pengeluaran</span>
+          <span class="form-label">Jenis Rekap</span>
+          <div class="period-tabs">
+            <button type="button" id="waTypeTabOut" class="period-tab-btn active" onclick="setWaReportType('out')">
+              Pengeluaran
+            </button>
+            <button type="button" id="waTypeTabIn" class="period-tab-btn" onclick="setWaReportType('in')">
+              Uang Masuk
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label" id="waScopeLabel">Pilihan Cakupan Transaksi</span>
           <div class="radio-group">
             <label class="radio-card">
               <input type="radio" name="waMode" value="all" checked onchange="onWaOptionChange()" />
-              <span>Semua transaksi pengeluaran</span>
+              <span id="waRadioAllLabel">Semua transaksi</span>
             </label>
             <label class="radio-card">
               <input type="radio" name="waMode" value="range" onchange="onWaOptionChange()" />
@@ -1658,6 +1793,76 @@
         <button type="submit" class="btn-primary-full" style="background:var(--wa-btn);">
           Buka WhatsApp & Kirim Pesan
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PENGATURAN TEMPLATE FORMAT WA -->
+  <div id="waTemplateModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title" style="color:var(--wa-btn);">Atur Template Format WA</h3>
+        <button type="button" class="btn-close-modal" onclick="closeWaTemplateModal()">✕</button>
+      </div>
+
+      <div class="template-help-box">
+        Gunakan variabel berikut sesuai kebutuhan:<br />
+        • Judul & Total: <code>{account}</code>, <code>{subtotal}</code>, <code>{grand_total}</code><br />
+        • Baris item: <code>{no}</code>, <code>{tanggal}</code>, <code>{keterangan}</code>, <code>{kategori}</code>, <code>{nominal}</code><br />
+        • Judul grup bulan: <code>{bulan_heading}</code>
+      </div>
+
+      <form id="waTemplateForm">
+        <div class="form-group">
+          <span class="form-label">Pilih Template yang Diedit</span>
+          <div class="period-tabs">
+            <button type="button" id="tplTabOut" class="period-tab-btn active" onclick="switchTemplateEditTab('out')">
+              Rekap Pengeluaran
+            </button>
+            <button type="button" id="tplTabIn" class="period-tab-btn" onclick="switchTemplateEditTab('in')">
+              Rekap Uang Masuk
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tplHeaderInput">Baris Judul Awal</label>
+          <input type="text" id="tplHeaderInput" class="form-input" oninput="onTemplateDraftChange()" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tplItemInput">Format Tiap Baris Transaksi</label>
+          <input type="text" id="tplItemInput" class="form-input" oninput="onTemplateDraftChange()" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tplSubtotalInput">Format Baris Subtotal Bulanan</label>
+          <input type="text" id="tplSubtotalInput" class="form-input" oninput="onTemplateDraftChange()" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tplGrandTotalInput">Format Baris Grand Total</label>
+          <input type="text" id="tplGrandTotalInput" class="form-input" oninput="onTemplateDraftChange()" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tplEmptyInput">Pesan Jika Data Kosong</label>
+          <textarea id="tplEmptyInput" class="form-input" oninput="onTemplateDraftChange()" required></textarea>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Pratinjau Hasil Template</span>
+          <div id="tplLivePreview" class="wa-preview-box"></div>
+        </div>
+
+        <div class="template-actions-row">
+          <button type="button" class="btn-secondary-outline" onclick="resetCurrentWaTemplate()">
+            Reset Default
+          </button>
+          <button type="submit" class="btn-primary-full" style="background:var(--wa-btn); margin-top:0;">
+            Simpan Template
+          </button>
+        </div>
       </form>
     </div>
   </div>
@@ -1781,17 +1986,45 @@
       "SPP/Iuran"
     ];
 
+    const DEFAULT_WA_TEMPLATES = {
+      out: {
+        header: "Rekap Pengeluaran {account} :",
+        item: "{no}. {tanggal} {keterangan} {nominal}",
+        subtotal: "Subtotal {bulan_heading}: {subtotal}",
+        grandTotal: "GRAND TOTAL PENGELUARAN: {grand_total}",
+        empty: "Rekap Pengeluaran {account} :\n\nBelum ada data pengeluaran pada pilihan ini."
+      },
+      in: {
+        header: "Rekap Uang Masuk {account} :",
+        item: "{no}. {tanggal} {keterangan} {nominal}",
+        subtotal: "Subtotal {bulan_heading}: {subtotal}",
+        grandTotal: "GRAND TOTAL UANG MASUK: {grand_total}",
+        empty: "Rekap Uang Masuk {account} :\n\nBelum ada data uang masuk pada pilihan ini."
+      }
+    };
+
     let currentAccount = null;
     let transactions = [];
     let syncQueue = [];
+    let waTemplates = cloneDefaultTemplates();
     let activeFilter = "all";
     let searchQuery = "";
     let activeMonthFilter = "all";
     let exportPeriodMode = "day";
+    let waReportType = "out";
     let waPeriodMode = "day";
+    let desktopWaPreviewType = "out";
+    let editingTemplateType = "out";
     let autoSyncTimer = null;
     let isFlushingQueue = false;
     let acknowledgedDuplicateKey = "";
+
+    function cloneDefaultTemplates() {
+      return {
+        out: { ...DEFAULT_WA_TEMPLATES.out },
+        in: { ...DEFAULT_WA_TEMPLATES.in }
+      };
+    }
 
     function getSheetUrl() {
       return (localStorage.getItem(GAS_URL_STORAGE) || DEFAULT_GAS_WEBAPP_URL || "").trim();
@@ -1881,6 +2114,48 @@
       const cleanNum = Math.abs(Number(num) || 0);
       if (!cleanNum) return "";
       return "Rp " + cleanNum.toLocaleString("id-ID");
+    }
+
+    function getAccountSlug(account) {
+      return (account?.id || account?.email || account?.accountName || "default")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "_");
+    }
+
+    function getWaTemplateStorageKey(account) {
+      return "kas_app_wa_templates_v1_" + getAccountSlug(account);
+    }
+
+    function loadWaTemplates() {
+      const defaults = cloneDefaultTemplates();
+      if (!currentAccount) return defaults;
+      try {
+        const raw = JSON.parse(localStorage.getItem(getWaTemplateStorageKey(currentAccount)) || "null");
+        if (!raw || typeof raw !== "object") return defaults;
+        return {
+          out: { ...defaults.out, ...(raw.out || {}) },
+          in: { ...defaults.in, ...(raw.in || {}) }
+        };
+      } catch {
+        return defaults;
+      }
+    }
+
+    function saveWaTemplates(nextTemplates) {
+      waTemplates = {
+        out: { ...DEFAULT_WA_TEMPLATES.out, ...(nextTemplates?.out || {}) },
+        in: { ...DEFAULT_WA_TEMPLATES.in, ...(nextTemplates?.in || {}) }
+      };
+      if (currentAccount) {
+        localStorage.setItem(getWaTemplateStorageKey(currentAccount), JSON.stringify(waTemplates));
+      }
+    }
+
+    function applyTemplateVars(templateStr, vars) {
+      return String(templateStr || "").replace(/\{([a-z0-9_]+)\}/gi, (_, key) => {
+        const cleanKey = String(key || "").toLowerCase();
+        return Object.prototype.hasOwnProperty.call(vars, cleanKey) ? String(vars[cleanKey] ?? "") : `{${key}}`;
+      });
     }
 
     function getCategorySuggestions() {
@@ -2034,12 +2309,6 @@
       const rawValue = parseRupiahInput(inputEl.value);
       inputEl.value = rawValue > 0 ? formatInputRupiah(rawValue) : "";
       updateDuplicateWarningUI();
-    }
-
-    function getAccountSlug(account) {
-      return (account?.id || account?.email || account?.accountName || "default")
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "_");
     }
 
     function getTxStorageKey(account) {
@@ -2333,6 +2602,7 @@
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           transactions = [];
           syncQueue = [];
+          waTemplates = cloneDefaultTemplates();
           saveTransactionsLocal();
           saveSyncQueueLocal();
           showToast("Akun berhasil dibuat di Google Sheets!");
@@ -2357,6 +2627,7 @@
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           transactions = loadTransactionsLocal();
           syncQueue = [];
+          waTemplates = loadWaTemplates();
           showToast("Akun lokal berhasil dibuat!");
           enterDashboard();
         }
@@ -2414,6 +2685,7 @@
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
           transactions = loadTransactionsLocal();
           syncQueue = [];
+          waTemplates = loadWaTemplates();
           showToast("Berhasil masuk (mode lokal)!");
           enterDashboard();
         }
@@ -2436,6 +2708,7 @@
 
       transactions = loadTransactionsLocal();
       syncQueue = loadSyncQueueLocal();
+      waTemplates = loadWaTemplates();
       renderAll();
 
       if (getSheetUrl() && currentAccount.mode === "sheet") {
@@ -2451,6 +2724,7 @@
       currentAccount = null;
       transactions = [];
       syncQueue = [];
+      waTemplates = cloneDefaultTemplates();
       renderQueueBadge();
       document.getElementById("dashboardView").classList.add("hidden");
       document.getElementById("authView").classList.remove("hidden");
@@ -2938,10 +3212,19 @@
         .join("");
     }
 
-    function formatWaExpenseReport(accountTitle, expenseList) {
-      const header = `Rekap Pengeluaran ${accountTitle} :`;
-      if (!expenseList.length) {
-        return `${header}\n\nBelum ada data pengeluaran pada pilihan ini.`;
+    function formatWaCashReport(accountTitle, reportType, txList, customTemplateOverride = null) {
+      const normalizedType = reportType === "in" ? "in" : "out";
+      const baseDefaults = DEFAULT_WA_TEMPLATES[normalizedType];
+      const tpl = {
+        ...baseDefaults,
+        ...(waTemplates[normalizedType] || {}),
+        ...(customTemplateOverride || {})
+      };
+
+      const headerText = applyTemplateVars(tpl.header, { account: accountTitle });
+
+      if (!txList.length) {
+        return applyTemplateVars(tpl.empty, { account: accountTitle });
       }
 
       const separator = "----------------------------------------------------";
@@ -2949,7 +3232,7 @@
       const groupMap = new Map();
       let grandTotal = 0;
 
-      expenseList.forEach((tx) => {
+      txList.forEach((tx) => {
         const key = getMonthGroupKey(tx.tx_date);
         if (!groupMap.has(key)) {
           const group = {
@@ -2973,29 +3256,62 @@
           runningNumber += 1;
           const tglShort = formatShortDate(t.tx_date);
           const desc = String(t.description || "").trim();
+          const cat = String(t.category || "").trim() || "-";
           const nom = formatRupiah(Math.abs(Number(t.amount) || 0));
-          return `${runningNumber}. ${tglShort} ${desc} ${nom}`;
+          return applyTemplateVars(tpl.item, {
+            no: runningNumber,
+            tanggal: tglShort,
+            keterangan: desc,
+            kategori: cat,
+            nominal: nom,
+            account: accountTitle,
+            bulan_heading: group.heading
+          }).trim();
         });
-        return `${group.heading}\n\n${lines.join("\n")}\n\nSubtotal ${group.heading}: ${formatRupiah(group.subtotal)}`;
+
+        const subtotalLine = applyTemplateVars(tpl.subtotal, {
+          account: accountTitle,
+          bulan_heading: group.heading,
+          subtotal: formatRupiah(group.subtotal),
+          grand_total: formatRupiah(grandTotal)
+        }).trim();
+
+        return `${group.heading}\n\n${lines.join("\n")}\n\n${subtotalLine}`;
       });
 
-      return `${header}\n\n${groupBlocks.join(`\n\n${separator}\n`)}\n\n${separator}\nGRAND TOTAL PENGELUARAN: ${formatRupiah(grandTotal)}`;
+      const grandTotalLine = applyTemplateVars(tpl.grandTotal, {
+        account: accountTitle,
+        grand_total: formatRupiah(grandTotal)
+      }).trim();
+
+      return `${headerText}\n\n${groupBlocks.join(`\n\n${separator}\n`)}\n\n${separator}\n${grandTotalLine}`;
     }
 
-    function renderDesktopWaPreview() {
-      const desktopBox = document.getElementById("desktopWaPreview");
-      if (!desktopBox) return;
-      const accountTitle = currentAccount?.accountName || "Buku Kas";
-      const sortedOut = [...transactions]
-        .filter((t) => t.type === "out")
+    function getSortedTransactionsByType(reportType) {
+      const targetType = reportType === "in" ? "in" : "out";
+      return [...transactions]
+        .filter((t) => t.type === targetType)
         .sort((a, b) => {
           const dA = String(a.tx_date || "");
           const dB = String(b.tx_date || "");
           if (dA !== dB) return dA.localeCompare(dB);
           return String(a.created_at || "").localeCompare(String(b.created_at || ""));
         });
+    }
 
-      desktopBox.textContent = formatWaExpenseReport(accountTitle, sortedOut);
+    function setDesktopWaPreviewType(type) {
+      desktopWaPreviewType = type === "in" ? "in" : "out";
+      document.getElementById("desktopWaTabOut")?.classList.toggle("active", desktopWaPreviewType === "out");
+      document.getElementById("desktopWaTabIn")?.classList.toggle("active", desktopWaPreviewType === "in");
+      renderDesktopWaPreview();
+    }
+
+    function renderDesktopWaPreview() {
+      const desktopBox = document.getElementById("desktopWaPreview");
+      if (!desktopBox) return;
+      const accountTitle = currentAccount?.accountName || "Buku Kas";
+      const sortedList = getSortedTransactionsByType(desktopWaPreviewType);
+      desktopBox.textContent = formatWaCashReport(accountTitle, desktopWaPreviewType, sortedList);
     }
 
     function copyDesktopWaPreview() {
@@ -3022,8 +3338,8 @@
         .replace(/"/g, "&quot;");
     }
 
-    // MODAL & LOGIKA KIRIM REKAP PENGELUARAN KE WA
-    function openWaModal() {
+    // MODAL & LOGIKA KIRIM REKAP UANG MASUK / PENGELUARAN KE WA
+    function openWaModal(reportType = "out") {
       document.getElementById("accountDropdown")?.classList.add("hidden");
       const today = new Date().toISOString().slice(0, 10);
       const thisMonth = today.slice(0, 7);
@@ -3033,12 +3349,35 @@
       if (!document.getElementById("waStartMonth").value) document.getElementById("waStartMonth").value = thisMonth;
       if (!document.getElementById("waEndMonth").value) document.getElementById("waEndMonth").value = thisMonth;
 
-      onWaOptionChange();
+      setWaReportType(reportType === "in" ? "in" : "out");
       document.getElementById("waModal").classList.remove("hidden");
     }
 
     function closeWaModal() {
       document.getElementById("waModal").classList.add("hidden");
+    }
+
+    function setWaReportType(type) {
+      waReportType = type === "in" ? "in" : "out";
+      const isIn = waReportType === "in";
+      document.getElementById("waTypeTabOut")?.classList.toggle("active", !isIn);
+      document.getElementById("waTypeTabIn")?.classList.toggle("active", isIn);
+
+      const titleEl = document.getElementById("waModalTitle");
+      const scopeLabelEl = document.getElementById("waScopeLabel");
+      const allLabelEl = document.getElementById("waRadioAllLabel");
+
+      if (titleEl) {
+        titleEl.textContent = isIn ? "Kirim Rekap Uang Masuk (WA)" : "Kirim Rekap Pengeluaran (WA)";
+      }
+      if (scopeLabelEl) {
+        scopeLabelEl.textContent = isIn ? "Pilihan Cakupan Uang Masuk" : "Pilihan Cakupan Pengeluaran";
+      }
+      if (allLabelEl) {
+        allLabelEl.textContent = isIn ? "Semua transaksi uang masuk" : "Semua transaksi pengeluaran";
+      }
+
+      refreshWaPreview();
     }
 
     function getSelectedWaMode() {
@@ -3060,7 +3399,7 @@
       refreshWaPreview();
     }
 
-    function buildWaExpenseMessage() {
+    function buildWaCashMessage() {
       const accountTitle = currentAccount?.accountName || "Buku Kas";
       const mode = getSelectedWaMode();
       const startDate = document.getElementById("waStartDate").value;
@@ -3068,28 +3407,20 @@
       const startMonth = document.getElementById("waStartMonth").value;
       const endMonth = document.getElementById("waEndMonth").value;
 
-      const sortedOut = [...transactions]
-        .filter((t) => t.type === "out")
-        .sort((a, b) => {
-          const dA = String(a.tx_date || "");
-          const dB = String(b.tx_date || "");
-          if (dA !== dB) return dA.localeCompare(dB);
-          return String(a.created_at || "").localeCompare(String(b.created_at || ""));
-        });
-
-      const filteredOut =
+      const sortedList = getSortedTransactionsByType(waReportType);
+      const filteredList =
         mode === "range"
-          ? filterTransactionsByPeriod(sortedOut, waPeriodMode, startDate, endDate, startMonth, endMonth)
-          : sortedOut;
+          ? filterTransactionsByPeriod(sortedList, waPeriodMode, startDate, endDate, startMonth, endMonth)
+          : sortedList;
 
-      return formatWaExpenseReport(accountTitle, filteredOut);
+      return formatWaCashReport(accountTitle, waReportType, filteredList);
     }
 
     function refreshWaPreview() {
       const previewEl = document.getElementById("waMessagePreview");
       if (!previewEl) return;
       try {
-        previewEl.textContent = buildWaExpenseMessage();
+        previewEl.textContent = buildWaCashMessage();
       } catch (err) {
         previewEl.textContent = err.message;
       }
@@ -3098,14 +3429,94 @@
     document.getElementById("waForm").addEventListener("submit", function (e) {
       e.preventDefault();
       try {
-        const message = buildWaExpenseMessage();
+        const message = buildWaCashMessage();
         const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
         closeWaModal();
         window.open(waUrl, "_blank", "noopener,noreferrer");
-        showToast("Membuka WhatsApp dengan rekap pengeluaran.");
+        showToast(
+          waReportType === "in"
+            ? "Membuka WhatsApp dengan rekap uang masuk."
+            : "Membuka WhatsApp dengan rekap pengeluaran."
+        );
       } catch (err) {
         showToast(err.message);
       }
+    });
+
+    // MODAL & LOGIKA TEMPLATE FORMAT WA
+    function openWaTemplateModal() {
+      document.getElementById("accountDropdown")?.classList.add("hidden");
+      switchTemplateEditTab(waReportType === "in" ? "in" : "out");
+      document.getElementById("waTemplateModal").classList.remove("hidden");
+    }
+
+    function closeWaTemplateModal() {
+      document.getElementById("waTemplateModal").classList.add("hidden");
+    }
+
+    function fillTemplateFormFields(type) {
+      const defaults = DEFAULT_WA_TEMPLATES[type];
+      const current = { ...defaults, ...(waTemplates[type] || {}) };
+      document.getElementById("tplHeaderInput").value = current.header;
+      document.getElementById("tplItemInput").value = current.item;
+      document.getElementById("tplSubtotalInput").value = current.subtotal;
+      document.getElementById("tplGrandTotalInput").value = current.grandTotal;
+      document.getElementById("tplEmptyInput").value = current.empty;
+    }
+
+    function switchTemplateEditTab(type) {
+      editingTemplateType = type === "in" ? "in" : "out";
+      document.getElementById("tplTabOut")?.classList.toggle("active", editingTemplateType === "out");
+      document.getElementById("tplTabIn")?.classList.toggle("active", editingTemplateType === "in");
+      fillTemplateFormFields(editingTemplateType);
+      renderTemplateLivePreview();
+    }
+
+    function getDraftTemplateFromForm() {
+      const defaults = DEFAULT_WA_TEMPLATES[editingTemplateType];
+      return {
+        header: document.getElementById("tplHeaderInput").value.trim() || defaults.header,
+        item: document.getElementById("tplItemInput").value.trim() || defaults.item,
+        subtotal: document.getElementById("tplSubtotalInput").value.trim() || defaults.subtotal,
+        grandTotal: document.getElementById("tplGrandTotalInput").value.trim() || defaults.grandTotal,
+        empty: document.getElementById("tplEmptyInput").value.trim() || defaults.empty
+      };
+    }
+
+    function renderTemplateLivePreview() {
+      const previewEl = document.getElementById("tplLivePreview");
+      if (!previewEl) return;
+      const accountTitle = currentAccount?.accountName || "Buku Kas";
+      const sampleTx = getSortedTransactionsByType(editingTemplateType);
+      const draftTpl = getDraftTemplateFromForm();
+      previewEl.textContent = formatWaCashReport(accountTitle, editingTemplateType, sampleTx, draftTpl);
+    }
+
+    function onTemplateDraftChange() {
+      renderTemplateLivePreview();
+    }
+
+    function resetCurrentWaTemplate() {
+      const defaults = DEFAULT_WA_TEMPLATES[editingTemplateType];
+      waTemplates[editingTemplateType] = { ...defaults };
+      fillTemplateFormFields(editingTemplateType);
+      renderTemplateLivePreview();
+      showToast("Template dikembalikan ke format bawaan.");
+    }
+
+    document.getElementById("waTemplateForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const next = {
+        ...waTemplates,
+        [editingTemplateType]: getDraftTemplateFromForm()
+      };
+      saveWaTemplates(next);
+      renderDesktopWaPreview();
+      if (!document.getElementById("waModal")?.classList.contains("hidden")) {
+        refreshWaPreview();
+      }
+      closeWaTemplateModal();
+      showToast("Template format WA berhasil disimpan.");
     });
 
     // MODAL & LOGIKA DOWNLOAD LAPORAN EXCEL (.xlsx)
@@ -3373,7 +3784,13 @@
     function exportJSON() {
       document.getElementById("accountDropdown")?.classList.add("hidden");
       const payload = JSON.stringify(
-        { account: currentAccount, exportedAt: new Date().toISOString(), transactions, pendingQueue: syncQueue },
+        {
+          account: currentAccount,
+          exportedAt: new Date().toISOString(),
+          transactions,
+          pendingQueue: syncQueue,
+          waTemplates
+        },
         null,
         2
       );
