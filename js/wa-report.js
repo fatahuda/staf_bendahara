@@ -3,7 +3,7 @@ const DEFAULT_WA_TEMPLATES = {
     header: "Rekap Pengeluaran {account} :",
     item: "{no}. {tanggal} {keterangan} {nominal}",
     subtotal: "Subtotal {bulan_heading}: {subtotal}",
-    grandTotal: "GRAND TOTAL PENGELUARAN: {grand_total}",
+    grandTotal: "GRAND TOTAL PENGELUARAN {account}: {grand_total}",
     empty: "Rekap Pengeluaran {account} :\n\nBelum ada data pengeluaran pada pilihan ini."
   },
   in: {
@@ -235,6 +235,46 @@ function appendRangeToText(baseText, rangeLabel) {
   return `${core} ${cleanRange}${suffix}`;
 }
 
+function formatGrandTotalWithRangeAtEnd(tplGrandTotal, vars, rangeLabel, formattedGrandTotal) {
+  const rawTpl = String(tplGrandTotal || "").trim();
+  const cleanRange = String(rangeLabel || "").trim();
+  const hasManualRangeVar = /\{(rentang_waktu|periode)\}/i.test(rawTpl);
+
+  // If template already defines {rentang_waktu} or {periode}, render directly
+  if (hasManualRangeVar) {
+    return applyTemplateVars(rawTpl, vars).trim();
+  }
+
+  // If template places {grand_total} at/near the end (e.g. "GRAND TOTAL ...: {grand_total}")
+  // insert the range label right before the colon / nominal so the nominal always sits at the very end.
+  if (/\{grand_total\}/i.test(rawTpl)) {
+    const idx = rawTpl.search(/\{grand_total\}/i);
+    const beforeToken = rawTpl.slice(0, idx).trimEnd();
+    const afterToken = rawTpl.slice(idx + "{grand_total}".length).trim();
+
+    const renderedBefore = applyTemplateVars(beforeToken, vars).trim();
+    const renderedAfter = applyTemplateVars(afterToken, vars).trim();
+
+    if (!cleanRange) {
+      return `${renderedBefore} ${formattedGrandTotal}${renderedAfter ? " " + renderedAfter : ""}`.trim();
+    }
+
+    const hasColon = renderedBefore.endsWith(":");
+    const labelCore = hasColon ? renderedBefore.slice(0, -1).trimEnd() : renderedBefore;
+    const colonPart = hasColon ? ":" : ":";
+    return `${labelCore} ${cleanRange}${colonPart} ${formattedGrandTotal}${renderedAfter ? " " + renderedAfter : ""}`.trim();
+  }
+
+  // Fallback if template omitted {grand_total}: append range then nominal at the very end
+  const renderedBase = applyTemplateVars(rawTpl, vars).trim();
+  if (!cleanRange) {
+    return `${renderedBase}: ${formattedGrandTotal}`.trim();
+  }
+  const hasColon = renderedBase.endsWith(":");
+  const baseCore = hasColon ? renderedBase.slice(0, -1).trimEnd() : renderedBase;
+  return `${baseCore} ${cleanRange}: ${formattedGrandTotal}`.trim();
+}
+
 function applyTemplateVars(templateStr, vars) {
   return String(templateStr || "").replace(/\{([a-z0-9_]+)\}/gi, (_, key) => {
     const cleanKey = String(key || "").toLowerCase();
@@ -332,17 +372,18 @@ function formatWaCashReport(
     return `${group.heading}\n\n${lines.join("\n")}\n\n${subtotalLine}`;
   });
 
-  const hasManualGrandVar = /\{(rentang_waktu|periode)\}/i.test(tpl.grandTotal);
-  const rawGrandTotalLine = applyTemplateVars(tpl.grandTotal, {
-    account: accountTitle,
-    grand_total: formatRupiah(grandTotal),
-    rentang_waktu: rangeLabel,
-    periode: rangeLabel
-  }).trim();
-
-  const grandTotalLine = hasManualGrandVar
-    ? rawGrandTotalLine
-    : appendRangeToText(rawGrandTotalLine, rangeLabel);
+  const formattedGrandTotal = formatRupiah(grandTotal);
+  const grandTotalLine = formatGrandTotalWithRangeAtEnd(
+    tpl.grandTotal,
+    {
+      account: accountTitle,
+      grand_total: formattedGrandTotal,
+      rentang_waktu: rangeLabel,
+      periode: rangeLabel
+    },
+    rangeLabel,
+    formattedGrandTotal
+  );
 
   return `${headerText}\n\n${groupBlocks.join(`\n\n${separator}\n`)}\n\n${separator}\n${grandTotalLine}`;
 }
