@@ -1,0 +1,355 @@
+const DEFAULT_WA_TEMPLATES = {
+  out: {
+    header: "Rekap Pengeluaran {account} :",
+    item: "{no}. {tanggal} {keterangan} {nominal}",
+    subtotal: "Subtotal {bulan_heading}: {subtotal}",
+    grandTotal: "GRAND TOTAL PENGELUARAN: {grand_total}",
+    empty: "Rekap Pengeluaran {account} :\n\nBelum ada data pengeluaran pada pilihan ini."
+  },
+  in: {
+    header: "Rekap Uang Masuk {account} :",
+    item: "{no}. {tanggal} {keterangan} {nominal}",
+    subtotal: "Subtotal {bulan_heading}: {subtotal}",
+    grandTotal: "GRAND TOTAL UANG MASUK: {grand_total}",
+    empty: "Rekap Uang Masuk {account} :\n\nBelum ada data uang masuk pada pilihan ini."
+  }
+};
+
+let waTemplates = cloneDefaultTemplates();
+let waReportType = "out";
+let waPeriodMode = "day";
+let desktopWaPreviewType = "out";
+let editingTemplateType = "out";
+
+function cloneDefaultTemplates() {
+  return {
+    out: { ...DEFAULT_WA_TEMPLATES.out },
+    in: { ...DEFAULT_WA_TEMPLATES.in }
+  };
+}
+
+function getWaTemplateStorageKey(account) {
+  return "kas_app_wa_templates_v1_" + getAccountSlug(account);
+}
+
+function loadWaTemplates() {
+  const defaults = cloneDefaultTemplates();
+  if (!currentAccount) return defaults;
+  try {
+    const raw = JSON.parse(localStorage.getItem(getWaTemplateStorageKey(currentAccount)) || "null");
+    if (!raw || typeof raw !== "object") return defaults;
+    return {
+      out: { ...defaults.out, ...(raw.out || {}) },
+      in: { ...defaults.in, ...(raw.in || {}) }
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function saveWaTemplates(nextTemplates) {
+  waTemplates = {
+    out: { ...DEFAULT_WA_TEMPLATES.out, ...(nextTemplates?.out || {}) },
+    in: { ...DEFAULT_WA_TEMPLATES.in, ...(nextTemplates?.in || {}) }
+  };
+  if (currentAccount) {
+    localStorage.setItem(getWaTemplateStorageKey(currentAccount), JSON.stringify(waTemplates));
+  }
+}
+
+function applyTemplateVars(templateStr, vars) {
+  return String(templateStr || "").replace(/\{([a-z0-9_]+)\}/gi, (_, key) => {
+    const cleanKey = String(key || "").toLowerCase();
+    return Object.prototype.hasOwnProperty.call(vars, cleanKey) ? String(vars[cleanKey] ?? "") : `{${key}}`;
+  });
+}
+
+function formatWaCashReport(accountTitle, reportType, txList, customTemplateOverride = null) {
+  const normalizedType = reportType === "in" ? "in" : "out";
+  const baseDefaults = DEFAULT_WA_TEMPLATES[normalizedType];
+  const tpl = {
+    ...baseDefaults,
+    ...(waTemplates[normalizedType] || {}),
+    ...(customTemplateOverride || {})
+  };
+
+  const headerText = applyTemplateVars(tpl.header, { account: accountTitle });
+
+  if (!txList.length) {
+    return applyTemplateVars(tpl.empty, { account: accountTitle });
+  }
+
+  const separator = "----------------------------------------------------";
+  const groups = [];
+  const groupMap = new Map();
+  let grandTotal = 0;
+
+  txList.forEach((tx) => {
+    const key = getMonthGroupKey(tx.tx_date);
+    if (!groupMap.has(key)) {
+      const group = {
+        key,
+        heading: formatMonthHeading(tx.tx_date),
+        items: [],
+        subtotal: 0
+      };
+      groupMap.set(key, group);
+      groups.push(group);
+    }
+    const amt = Math.abs(Number(tx.amount) || 0);
+    groupMap.get(key).items.push(tx);
+    groupMap.get(key).subtotal += amt;
+    grandTotal += amt;
+  });
+
+  let runningNumber = 0;
+  const groupBlocks = groups.map((group) => {
+    const lines = group.items.map((t) => {
+      runningNumber += 1;
+      const tglShort = formatShortDate(t.tx_date);
+      const desc = String(t.description || "").trim();
+      const cat = String(t.category || "").trim() || "-";
+      const nom = formatRupiah(Math.abs(Number(t.amount) || 0));
+      return applyTemplateVars(tpl.item, {
+        no: runningNumber,
+        tanggal: tglShort,
+        keterangan: desc,
+        kategori: cat,
+        nominal: nom,
+        account: accountTitle,
+        bulan_heading: group.heading
+      }).trim();
+    });
+
+    const subtotalLine = applyTemplateVars(tpl.subtotal, {
+      account: accountTitle,
+      bulan_heading: group.heading,
+      subtotal: formatRupiah(group.subtotal),
+      grand_total: formatRupiah(grandTotal)
+    }).trim();
+
+    return `${group.heading}\n\n${lines.join("\n")}\n\n${subtotalLine}`;
+  });
+
+  const grandTotalLine = applyTemplateVars(tpl.grandTotal, {
+    account: accountTitle,
+    grand_total: formatRupiah(grandTotal)
+  }).trim();
+
+  return `${headerText}\n\n${groupBlocks.join(`\n\n${separator}\n`)}\n\n${separator}\n${grandTotalLine}`;
+}
+
+function getSortedTransactionsByType(reportType) {
+  const targetType = reportType === "in" ? "in" : "out";
+  return [...transactions]
+    .filter((t) => t.type === targetType)
+    .sort((a, b) => {
+      const dA = String(a.tx_date || "");
+      const dB = String(b.tx_date || "");
+      if (dA !== dB) return dA.localeCompare(dB);
+      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+    });
+}
+
+function setDesktopWaPreviewType(type) {
+  desktopWaPreviewType = type === "in" ? "in" : "out";
+  document.getElementById("desktopWaTabOut")?.classList.toggle("active", desktopWaPreviewType === "out");
+  document.getElementById("desktopWaTabIn")?.classList.toggle("active", desktopWaPreviewType === "in");
+  renderDesktopWaPreview();
+}
+
+function renderDesktopWaPreview() {
+  const desktopBox = document.getElementById("desktopWaPreview");
+  if (!desktopBox) return;
+  const accountTitle = currentAccount?.accountName || "Buku Kas";
+  const sortedList = getSortedTransactionsByType(desktopWaPreviewType);
+  desktopBox.textContent = formatWaCashReport(accountTitle, desktopWaPreviewType, sortedList);
+}
+
+function copyDesktopWaPreview() {
+  const text = document.getElementById("desktopWaPreview")?.textContent || "";
+  if (!text || !navigator.clipboard?.writeText) return;
+  navigator.clipboard
+    .writeText(text)
+    .then(() => showToast("Teks rekap WA berhasil disalin."))
+    .catch(() => showToast("Gagal menyalin teks."));
+}
+
+function openWaModal(reportType = "out") {
+  document.getElementById("accountDropdown")?.classList.add("hidden");
+  const today = new Date().toISOString().slice(0, 10);
+  const thisMonth = today.slice(0, 7);
+
+  if (!document.getElementById("waStartDate").value) document.getElementById("waStartDate").value = today;
+  if (!document.getElementById("waEndDate").value) document.getElementById("waEndDate").value = today;
+  if (!document.getElementById("waStartMonth").value) document.getElementById("waStartMonth").value = thisMonth;
+  if (!document.getElementById("waEndMonth").value) document.getElementById("waEndMonth").value = thisMonth;
+
+  setWaReportType(reportType === "in" ? "in" : "out");
+  document.getElementById("waModal").classList.remove("hidden");
+}
+
+function closeWaModal() {
+  document.getElementById("waModal").classList.add("hidden");
+}
+
+function setWaReportType(type) {
+  waReportType = type === "in" ? "in" : "out";
+  const isIn = waReportType === "in";
+  document.getElementById("waTypeTabOut")?.classList.toggle("active", !isIn);
+  document.getElementById("waTypeTabIn")?.classList.toggle("active", isIn);
+
+  const titleEl = document.getElementById("waModalTitle");
+  const scopeLabelEl = document.getElementById("waScopeLabel");
+  const allLabelEl = document.getElementById("waRadioAllLabel");
+
+  if (titleEl) {
+    titleEl.textContent = isIn ? "Kirim Rekap Uang Masuk (WA)" : "Kirim Rekap Pengeluaran (WA)";
+  }
+  if (scopeLabelEl) {
+    scopeLabelEl.textContent = isIn ? "Pilihan Cakupan Uang Masuk" : "Pilihan Cakupan Pengeluaran";
+  }
+  if (allLabelEl) {
+    allLabelEl.textContent = isIn ? "Semua transaksi uang masuk" : "Semua transaksi pengeluaran";
+  }
+
+  refreshWaPreview();
+}
+
+function getSelectedWaMode() {
+  return document.querySelector('input[name="waMode"]:checked')?.value || "all";
+}
+
+function onWaOptionChange() {
+  const mode = getSelectedWaMode();
+  document.getElementById("waPeriodSection").classList.toggle("hidden", mode !== "range");
+  refreshWaPreview();
+}
+
+function setWaPeriodMode(mode) {
+  waPeriodMode = mode;
+  document.getElementById("waPeriodTabDay").classList.toggle("active", mode === "day");
+  document.getElementById("waPeriodTabMonth").classList.toggle("active", mode === "month");
+  document.getElementById("waDayRangeInputs").classList.toggle("hidden", mode !== "day");
+  document.getElementById("waMonthRangeInputs").classList.toggle("hidden", mode !== "month");
+  refreshWaPreview();
+}
+
+function buildWaCashMessage() {
+  const accountTitle = currentAccount?.accountName || "Buku Kas";
+  const mode = getSelectedWaMode();
+  const startDate = document.getElementById("waStartDate").value;
+  const endDate = document.getElementById("waEndDate").value;
+  const startMonth = document.getElementById("waStartMonth").value;
+  const endMonth = document.getElementById("waEndMonth").value;
+
+  const sortedList = getSortedTransactionsByType(waReportType);
+  const filteredList =
+    mode === "range"
+      ? filterTransactionsByPeriod(sortedList, waPeriodMode, startDate, endDate, startMonth, endMonth)
+      : sortedList;
+
+  return formatWaCashReport(accountTitle, waReportType, filteredList);
+}
+
+function refreshWaPreview() {
+  const previewEl = document.getElementById("waMessagePreview");
+  if (!previewEl) return;
+  try {
+    previewEl.textContent = buildWaCashMessage();
+  } catch (err) {
+    previewEl.textContent = err.message;
+  }
+}
+
+document.getElementById("waForm")?.addEventListener("submit", function (e) {
+  e.preventDefault();
+  try {
+    const message = buildWaCashMessage();
+    const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+    closeWaModal();
+    window.open(waUrl, "_blank", "noopener,noreferrer");
+    showToast(
+      waReportType === "in"
+        ? "Membuka WhatsApp dengan rekap uang masuk."
+        : "Membuka WhatsApp dengan rekap pengeluaran."
+    );
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+function openWaTemplateModal() {
+  document.getElementById("accountDropdown")?.classList.add("hidden");
+  switchTemplateEditTab(waReportType === "in" ? "in" : "out");
+  document.getElementById("waTemplateModal").classList.remove("hidden");
+}
+
+function closeWaTemplateModal() {
+  document.getElementById("waTemplateModal").classList.add("hidden");
+}
+
+function fillTemplateFormFields(type) {
+  const defaults = DEFAULT_WA_TEMPLATES[type];
+  const current = { ...defaults, ...(waTemplates[type] || {}) };
+  document.getElementById("tplHeaderInput").value = current.header;
+  document.getElementById("tplItemInput").value = current.item;
+  document.getElementById("tplSubtotalInput").value = current.subtotal;
+  document.getElementById("tplGrandTotalInput").value = current.grandTotal;
+  document.getElementById("tplEmptyInput").value = current.empty;
+}
+
+function switchTemplateEditTab(type) {
+  editingTemplateType = type === "in" ? "in" : "out";
+  document.getElementById("tplTabOut")?.classList.toggle("active", editingTemplateType === "out");
+  document.getElementById("tplTabIn")?.classList.toggle("active", editingTemplateType === "in");
+  fillTemplateFormFields(editingTemplateType);
+  renderTemplateLivePreview();
+}
+
+function getDraftTemplateFromForm() {
+  const defaults = DEFAULT_WA_TEMPLATES[editingTemplateType];
+  return {
+    header: document.getElementById("tplHeaderInput").value.trim() || defaults.header,
+    item: document.getElementById("tplItemInput").value.trim() || defaults.item,
+    subtotal: document.getElementById("tplSubtotalInput").value.trim() || defaults.subtotal,
+    grandTotal: document.getElementById("tplGrandTotalInput").value.trim() || defaults.grandTotal,
+    empty: document.getElementById("tplEmptyInput").value.trim() || defaults.empty
+  };
+}
+
+function renderTemplateLivePreview() {
+  const previewEl = document.getElementById("tplLivePreview");
+  if (!previewEl) return;
+  const accountTitle = currentAccount?.accountName || "Buku Kas";
+  const sampleTx = getSortedTransactionsByType(editingTemplateType);
+  const draftTpl = getDraftTemplateFromForm();
+  previewEl.textContent = formatWaCashReport(accountTitle, editingTemplateType, sampleTx, draftTpl);
+}
+
+function onTemplateDraftChange() {
+  renderTemplateLivePreview();
+}
+
+function resetCurrentWaTemplate() {
+  const defaults = DEFAULT_WA_TEMPLATES[editingTemplateType];
+  waTemplates[editingTemplateType] = { ...defaults };
+  fillTemplateFormFields(editingTemplateType);
+  renderTemplateLivePreview();
+  showToast("Template dikembalikan ke format bawaan.");
+}
+
+document.getElementById("waTemplateForm")?.addEventListener("submit", function (e) {
+  e.preventDefault();
+  const next = {
+    ...waTemplates,
+    [editingTemplateType]: getDraftTemplateFromForm()
+  };
+  saveWaTemplates(next);
+  renderDesktopWaPreview();
+  if (!document.getElementById("waModal")?.classList.contains("hidden")) {
+    refreshWaPreview();
+  }
+  closeWaTemplateModal();
+  showToast("Template format WA berhasil disimpan.");
+});
