@@ -9,8 +9,8 @@ const DEFAULT_WA_TEMPLATES = {
   in: {
     header: "Rekap Uang Masuk {account} :",
     item: "{no}. {tanggal} {keterangan} {nominal}",
-    subtotal: "Subtotal {bulan_heading}: {subtotal}",
-    grandTotal: "GRAND TOTAL UANG MASUK: {grand_total}",
+    subtotal: "Subtotal uang masuk {bulan_heading}: {subtotal}",
+    grandTotal: "GRAND TOTAL UANG MASUK {account}: {grand_total}",
     empty: "Rekap Uang Masuk {account} :\n\nBelum ada data uang masuk pada pilihan ini."
   }
 };
@@ -109,6 +109,132 @@ function reconcileWaTemplatesFromRemote(remoteTemplates, remoteUpdatedAt) {
   return false;
 }
 
+const MONTHS_ID_LOWER = [
+  "januari", "februari", "maret", "april", "mei", "juni",
+  "juli", "agustus", "september", "oktober", "november", "desember"
+];
+
+function formatFullIndonesianDate(dateStr) {
+  const match = String(dateStr || "").trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return String(dateStr || "").trim();
+  const year = match[1];
+  const monthIdx = Number(match[2]) - 1;
+  const dayNum = Number(match[3]);
+  const monthName = MONTHS_ID_LOWER[monthIdx] || match[2];
+  return `${dayNum} ${monthName} ${year}`;
+}
+
+function formatMonthYearLower(ymKey) {
+  const match = String(ymKey || "").trim().match(/^(\d{4})-(\d{2})$/);
+  if (!match) return String(ymKey || "").trim();
+  const monthIdx = Number(match[2]) - 1;
+  const monthName = MONTHS_ID_LOWER[monthIdx] || match[2];
+  return `${monthName} ${match[1]}`;
+}
+
+function formatDateSpanLabel(firstDate, lastDate) {
+  const d1 = String(firstDate || "").trim();
+  const d2 = String(lastDate || "").trim();
+  if (!d1 && !d2) return "";
+  if (d1 && (!d2 || d1 === d2)) {
+    return `tanggal ${formatFullIndonesianDate(d1)}`;
+  }
+  if (!d1 && d2) {
+    return `sampai ${formatFullIndonesianDate(d2)}`;
+  }
+
+  const m1 = d1.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const m2 = d2.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m1 && m2 && m1[1] === m2[1] && m1[2] === m2[2]) {
+    const monthName = MONTHS_ID_LOWER[Number(m1[2]) - 1] || m1[2];
+    return `tanggal ${Number(m1[3])}-${Number(m2[3])} ${monthName} ${m1[1]}`;
+  }
+  return `${formatFullIndonesianDate(d1)} - ${formatFullIndonesianDate(d2)}`;
+}
+
+function getSortedValidDates(txList = []) {
+  return (txList || [])
+    .map((t) => String(t.tx_date || "").slice(0, 10))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort();
+}
+
+function buildRangeLabel(periodMeta = null, txList = []) {
+  const validDates = getSortedValidDates(txList);
+
+  if (!periodMeta || periodMeta.mode !== "range") {
+    if (!validDates.length) {
+      return "semua transaksi";
+    }
+    const span = formatDateSpanLabel(validDates[0], validDates[validDates.length - 1]);
+    return span ? `semua transaksi (${span})` : "semua transaksi";
+  }
+
+  if (periodMeta.periodMode === "month") {
+    const startM = String(periodMeta.startMonth || "").trim();
+    const endM = String(periodMeta.endMonth || "").trim();
+    const normalized = startM && endM && startM > endM ? [endM, startM] : [startM, endM];
+    const [a, b] = normalized;
+
+    if (a && b && a === b) {
+      return `bulan ${formatMonthYearLower(a)}`;
+    }
+    if (a && b) {
+      const mA = a.match(/^(\d{4})-(\d{2})$/);
+      const mB = b.match(/^(\d{4})-(\d{2})$/);
+      if (mA && mB && mA[1] === mB[1]) {
+        const nameA = MONTHS_ID_LOWER[Number(mA[2]) - 1] || mA[2];
+        const nameB = MONTHS_ID_LOWER[Number(mB[2]) - 1] || mB[2];
+        return `bulan ${nameA}-${nameB} ${mA[1]}`;
+      }
+      return `bulan ${formatMonthYearLower(a)} - ${formatMonthYearLower(b)}`;
+    }
+    if (a) return `mulai bulan ${formatMonthYearLower(a)}`;
+    if (b) return `sampai bulan ${formatMonthYearLower(b)}`;
+    return "";
+  }
+
+  const startD = String(periodMeta.startDate || "").trim();
+  const endD = String(periodMeta.endDate || "").trim();
+  const normalizedDates = startD && endD && startD > endD ? [endD, startD] : [startD, endD];
+  const [d1, d2] = normalizedDates;
+
+  if (d1 && d2 && d1 === d2) {
+    return `tanggal ${formatFullIndonesianDate(d1)}`;
+  }
+  if (d1 && d2) {
+    const m1 = d1.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    const m2 = d2.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m1 && m2 && m1[1] === m2[1] && m1[2] === m2[2]) {
+      const monthName = MONTHS_ID_LOWER[Number(m1[2]) - 1] || m1[2];
+      return `${Number(m1[3])}-${Number(m2[3])} ${monthName} ${m1[1]}`;
+    }
+    return `${formatFullIndonesianDate(d1)} - ${formatFullIndonesianDate(d2)}`;
+  }
+  if (d1) return `mulai ${formatFullIndonesianDate(d1)}`;
+  if (d2) return `sampai ${formatFullIndonesianDate(d2)}`;
+
+  if (validDates.length) {
+    const first = validDates[0];
+    const last = validDates[validDates.length - 1];
+    return first === last
+      ? `tanggal ${formatFullIndonesianDate(first)}`
+      : `${formatFullIndonesianDate(first)} - ${formatFullIndonesianDate(last)}`;
+  }
+  return "";
+}
+
+function appendRangeToText(baseText, rangeLabel) {
+  const cleanBase = String(baseText || "").trim();
+  const cleanRange = String(rangeLabel || "").trim();
+  if (!cleanRange) return cleanBase;
+
+  const endsWithColon = cleanBase.endsWith(":");
+  const core = endsWithColon ? cleanBase.slice(0, -1).trimEnd() : cleanBase;
+  const suffix = endsWithColon ? ":" : "";
+  return `${core} ${cleanRange}${suffix}`;
+}
+
 function applyTemplateVars(templateStr, vars) {
   return String(templateStr || "").replace(/\{([a-z0-9_]+)\}/gi, (_, key) => {
     const cleanKey = String(key || "").toLowerCase();
@@ -116,7 +242,13 @@ function applyTemplateVars(templateStr, vars) {
   });
 }
 
-function formatWaCashReport(accountTitle, reportType, txList, customTemplateOverride = null) {
+function formatWaCashReport(
+  accountTitle,
+  reportType,
+  txList,
+  customTemplateOverride = null,
+  periodMeta = null
+) {
   const normalizedType = reportType === "in" ? "in" : "out";
   const baseDefaults = DEFAULT_WA_TEMPLATES[normalizedType];
   const tpl = {
@@ -125,10 +257,23 @@ function formatWaCashReport(accountTitle, reportType, txList, customTemplateOver
     ...(customTemplateOverride || {})
   };
 
-  const headerText = applyTemplateVars(tpl.header, { account: accountTitle });
+  const rangeLabel = buildRangeLabel(periodMeta, txList);
+  const hasManualRangeVar = /\{(rentang_waktu|periode)\}/i.test(tpl.header);
+  const rawHeader = applyTemplateVars(tpl.header, {
+    account: accountTitle,
+    rentang_waktu: rangeLabel,
+    periode: rangeLabel
+  });
+  const headerText = hasManualRangeVar ? rawHeader : appendRangeToText(rawHeader, rangeLabel);
 
   if (!txList.length) {
-    return applyTemplateVars(tpl.empty, { account: accountTitle });
+    const hasManualEmptyVar = /\{(rentang_waktu|periode)\}/i.test(tpl.empty);
+    const rawEmpty = applyTemplateVars(tpl.empty, {
+      account: accountTitle,
+      rentang_waktu: rangeLabel,
+      periode: rangeLabel
+    });
+    return hasManualEmptyVar ? rawEmpty : appendRangeToText(rawEmpty, rangeLabel);
   }
 
   const separator = "----------------------------------------------------";
@@ -169,7 +314,9 @@ function formatWaCashReport(accountTitle, reportType, txList, customTemplateOver
         kategori: cat,
         nominal: nom,
         account: accountTitle,
-        bulan_heading: group.heading
+        bulan_heading: group.heading,
+        rentang_waktu: rangeLabel,
+        periode: rangeLabel
       }).trim();
     });
 
@@ -177,16 +324,25 @@ function formatWaCashReport(accountTitle, reportType, txList, customTemplateOver
       account: accountTitle,
       bulan_heading: group.heading,
       subtotal: formatRupiah(group.subtotal),
-      grand_total: formatRupiah(grandTotal)
+      grand_total: formatRupiah(grandTotal),
+      rentang_waktu: rangeLabel,
+      periode: rangeLabel
     }).trim();
 
     return `${group.heading}\n\n${lines.join("\n")}\n\n${subtotalLine}`;
   });
 
-  const grandTotalLine = applyTemplateVars(tpl.grandTotal, {
+  const hasManualGrandVar = /\{(rentang_waktu|periode)\}/i.test(tpl.grandTotal);
+  const rawGrandTotalLine = applyTemplateVars(tpl.grandTotal, {
     account: accountTitle,
-    grand_total: formatRupiah(grandTotal)
+    grand_total: formatRupiah(grandTotal),
+    rentang_waktu: rangeLabel,
+    periode: rangeLabel
   }).trim();
+
+  const grandTotalLine = hasManualGrandVar
+    ? rawGrandTotalLine
+    : appendRangeToText(rawGrandTotalLine, rangeLabel);
 
   return `${headerText}\n\n${groupBlocks.join(`\n\n${separator}\n`)}\n\n${separator}\n${grandTotalLine}`;
 }
@@ -215,7 +371,13 @@ function renderDesktopWaPreview() {
   if (!desktopBox) return;
   const accountTitle = currentAccount?.accountName || "Buku Kas";
   const sortedList = getSortedTransactionsByType(desktopWaPreviewType);
-  desktopBox.textContent = formatWaCashReport(accountTitle, desktopWaPreviewType, sortedList);
+  desktopBox.textContent = formatWaCashReport(
+    accountTitle,
+    desktopWaPreviewType,
+    sortedList,
+    null,
+    { mode: "all" }
+  );
 }
 
 function copyDesktopWaPreview() {
@@ -301,7 +463,16 @@ function buildWaCashMessage() {
       ? filterTransactionsByPeriod(sortedList, waPeriodMode, startDate, endDate, startMonth, endMonth)
       : sortedList;
 
-  return formatWaCashReport(accountTitle, waReportType, filteredList);
+  const periodMeta = {
+    mode,
+    periodMode: waPeriodMode,
+    startDate,
+    endDate,
+    startMonth,
+    endMonth
+  };
+
+  return formatWaCashReport(accountTitle, waReportType, filteredList, null, periodMeta);
 }
 
 function refreshWaPreview() {
@@ -376,7 +547,13 @@ function renderTemplateLivePreview() {
   const accountTitle = currentAccount?.accountName || "Buku Kas";
   const sampleTx = getSortedTransactionsByType(editingTemplateType);
   const draftTpl = getDraftTemplateFromForm();
-  previewEl.textContent = formatWaCashReport(accountTitle, editingTemplateType, sampleTx, draftTpl);
+  previewEl.textContent = formatWaCashReport(
+    accountTitle,
+    editingTemplateType,
+    sampleTx,
+    draftTpl,
+    { mode: "all" }
+  );
 }
 
 function onTemplateDraftChange() {
