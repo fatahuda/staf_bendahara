@@ -16,6 +16,7 @@ const DEFAULT_WA_TEMPLATES = {
 };
 
 let waTemplates = cloneDefaultTemplates();
+let waTemplatesUpdatedAt = "";
 let waReportType = "out";
 let waPeriodMode = "day";
 let desktopWaPreviewType = "out";
@@ -28,33 +29,84 @@ function cloneDefaultTemplates() {
   };
 }
 
+function normalizeWaTemplatesPayload(raw) {
+  const defaults = cloneDefaultTemplates();
+  if (!raw || typeof raw !== "object") return defaults;
+  return {
+    out: { ...defaults.out, ...(raw.out || {}) },
+    in: { ...defaults.in, ...(raw.in || {}) }
+  };
+}
+
 function getWaTemplateStorageKey(account) {
   return "kas_app_wa_templates_v1_" + getAccountSlug(account);
 }
 
+function getWaTemplateMetaStorageKey(account) {
+  return "kas_app_wa_templates_meta_v1_" + getAccountSlug(account);
+}
+
+function loadWaTemplatesMeta() {
+  if (!currentAccount) return "";
+  return String(localStorage.getItem(getWaTemplateMetaStorageKey(currentAccount)) || "");
+}
+
 function loadWaTemplates() {
   const defaults = cloneDefaultTemplates();
+  waTemplatesUpdatedAt = loadWaTemplatesMeta();
   if (!currentAccount) return defaults;
   try {
     const raw = JSON.parse(localStorage.getItem(getWaTemplateStorageKey(currentAccount)) || "null");
-    if (!raw || typeof raw !== "object") return defaults;
-    return {
-      out: { ...defaults.out, ...(raw.out || {}) },
-      in: { ...defaults.in, ...(raw.in || {}) }
-    };
+    return normalizeWaTemplatesPayload(raw);
   } catch {
     return defaults;
   }
 }
 
-function saveWaTemplates(nextTemplates) {
-  waTemplates = {
-    out: { ...DEFAULT_WA_TEMPLATES.out, ...(nextTemplates?.out || {}) },
-    in: { ...DEFAULT_WA_TEMPLATES.in, ...(nextTemplates?.in || {}) }
-  };
+function saveWaTemplatesLocalOnly(nextTemplates, updatedAt = "") {
+  waTemplates = normalizeWaTemplatesPayload(nextTemplates);
+  waTemplatesUpdatedAt = String(updatedAt || new Date().toISOString());
   if (currentAccount) {
     localStorage.setItem(getWaTemplateStorageKey(currentAccount), JSON.stringify(waTemplates));
+    localStorage.setItem(getWaTemplateMetaStorageKey(currentAccount), waTemplatesUpdatedAt);
   }
+}
+
+async function saveWaTemplates(nextTemplates, syncToCloud = true) {
+  const updatedAt = new Date().toISOString();
+  saveWaTemplatesLocalOnly(nextTemplates, updatedAt);
+
+  if (!syncToCloud || !currentAccount || !getSheetUrl() || currentAccount.mode !== "sheet") {
+    return true;
+  }
+
+  enqueueSyncOperation({
+    action: "save_wa_templates",
+    user_id: currentAccount.id,
+    wa_templates: waTemplates,
+    updated_at: updatedAt
+  });
+
+  if (navigator.onLine) {
+    return await flushSyncQueue(false);
+  }
+  return false;
+}
+
+function reconcileWaTemplatesFromRemote(remoteTemplates, remoteUpdatedAt) {
+  if (!remoteTemplates || typeof remoteTemplates !== "object") return false;
+
+  const hasPendingTemplateSave = syncQueue.some((q) => q.action === "save_wa_templates");
+  if (hasPendingTemplateSave) return false;
+
+  const remoteTs = String(remoteUpdatedAt || "");
+  const localTs = String(waTemplatesUpdatedAt || loadWaTemplatesMeta() || "");
+
+  if (!localTs || (remoteTs && remoteTs > localTs)) {
+    saveWaTemplatesLocalOnly(remoteTemplates, remoteTs || new Date().toISOString());
+    return true;
+  }
+  return false;
 }
 
 function applyTemplateVars(templateStr, vars) {
@@ -339,17 +391,29 @@ function resetCurrentWaTemplate() {
   showToast("Template dikembalikan ke format bawaan.");
 }
 
-document.getElementById("waTemplateForm")?.addEventListener("submit", function (e) {
+document.getElementById("waTemplateForm")?.addEventListener("submit", async function (e) {
   e.preventDefault();
   const next = {
     ...waTemplates,
     [editingTemplateType]: getDraftTemplateFromForm()
   };
-  saveWaTemplates(next);
+
+  const isSheetMode = Boolean(currentAccount && getSheetUrl() && currentAccount.mode === "sheet");
+  const synced = await saveWaTemplates(next, true);
+
   renderDesktopWaPreview();
   if (!document.getElementById("waModal")?.classList.contains("hidden")) {
     refreshWaPreview();
   }
   closeWaTemplateModal();
-  showToast("Template format WA berhasil disimpan.");
+
+  if (isSheetMode) {
+    showToast(
+      synced
+        ? "Template format WA disimpan & tersinkron ke Google Sheets."
+        : "Template disimpan lokal & masuk antrean sinkronisasi Sheet."
+    );
+  } else {
+    showToast("Template format WA berhasil disimpan.");
+  }
 });
