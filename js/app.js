@@ -1,4 +1,4 @@
-const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxk2DqsKcLzXzbz97w1YSSBwztz5cYQR2p03ZDDZNm82ID5StxWyc4bkrfNktP3lORG/exec";
+const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx8eJVgR8Ij_BZoFhZ6lUiiBR-OffchJ_DikYBhZiSAIWBHFqlwwBIif2AbNm9_qGJb/exec";
 
 const GAS_URL_STORAGE = "kas_gas_webapp_url_v1";
 const SESSION_KEY = "kas_app_session_v3";
@@ -312,8 +312,16 @@ function enqueueSyncOperation(op) {
 
   const entry = { ...op, queued_at: new Date().toISOString() };
 
+  if (entry.action === "save_wa_templates") {
+    syncQueue = syncQueue.filter((q) => q.action !== "save_wa_templates");
+    syncQueue.push(entry);
+    saveSyncQueueLocal();
+    return;
+  }
+
   if (entry.action === "clear_transactions") {
-    syncQueue = [entry];
+    syncQueue = syncQueue.filter((q) => q.action === "save_wa_templates");
+    syncQueue.push(entry);
     saveSyncQueueLocal();
     return;
   }
@@ -361,6 +369,16 @@ function enqueueSyncOperation(op) {
 }
 
 async function executeSyncOperation(op) {
+  if (op.action === "save_wa_templates") {
+    await callSheetApi({
+      action: "save_wa_templates",
+      user_id: op.user_id,
+      wa_templates: op.wa_templates,
+      updated_at: op.updated_at
+    });
+    return;
+  }
+
   if (op.action === "update_transaction") {
     try {
       await callSheetApi({ action: "update_transaction", transaction: op.transaction });
@@ -563,6 +581,7 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
       transactions = [];
       syncQueue = [];
       waTemplates = cloneDefaultTemplates();
+      waTemplatesUpdatedAt = "";
       saveTransactionsLocal();
       saveSyncQueueLocal();
       showToast("Akun berhasil dibuat di Google Sheets!");
@@ -684,6 +703,7 @@ function logoutAccount() {
   transactions = [];
   syncQueue = [];
   waTemplates = cloneDefaultTemplates();
+  waTemplatesUpdatedAt = "";
   renderQueueBadge();
   document.getElementById("dashboardView").classList.add("hidden");
   document.getElementById("authView").classList.remove("hidden");
@@ -953,12 +973,21 @@ async function syncWithSheet(showMsg = true) {
     });
     transactions = reconcileWithPendingQueue(res.transactions || []);
     saveTransactionsLocal();
+
+    const templateUpdated = reconcileWaTemplatesFromRemote(
+      res.wa_templates,
+      res.wa_templates_updated_at
+    );
+    if (templateUpdated && !document.getElementById("waModal")?.classList.contains("hidden")) {
+      refreshWaPreview();
+    }
+
     renderAll();
     if (showMsg) {
       if (syncQueue.length > 0) {
         showToast(`Data diperbarui (${syncQueue.length} antrean masih menunggu).`);
       } else {
-        showToast("Data berhasil di-refresh dari Google Sheets.");
+        showToast("Data & template WA berhasil di-refresh dari Google Sheets.");
       }
     }
   } catch (err) {
