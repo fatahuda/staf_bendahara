@@ -1194,14 +1194,52 @@ textarea.form-input {
     align-items: start;
   }
 
+  /* Scrollbar independen khusus kolom kiri */
   .desktop-left-col {
+    position: static;
+    top: auto;
     gap: 16px;
-    position: sticky;
-    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
   }
 
   .desktop-right-col {
     gap: 16px;
+  }
+
+  /* Scrollbar independen khusus kolom kanan */
+  .desktop-right-col .tx-card {
+    max-height: calc(100vh - 48px);
+    min-height: 0;
+    height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding: 22px 24px;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+
+  .desktop-left-col::-webkit-scrollbar,
+  .desktop-right-col .tx-card::-webkit-scrollbar {
+    width: 7px;
+  }
+
+  .desktop-left-col::-webkit-scrollbar-track,
+  .desktop-right-col .tx-card::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .desktop-left-col::-webkit-scrollbar-thumb,
+  .desktop-right-col .tx-card::-webkit-scrollbar-thumb {
+    background-color: #cbd5e1;
+    border-radius: 999px;
+  }
+
+  .desktop-left-col::-webkit-scrollbar-thumb:hover,
+  .desktop-right-col .tx-card::-webkit-scrollbar-thumb:hover {
+    background-color: #94a3b8;
   }
 
   .summary-grid,
@@ -1220,11 +1258,6 @@ textarea.form-input {
 
   .summary-amount {
     font-size: 21px;
-  }
-
-  .tx-card {
-    padding: 22px 24px;
-    min-height: calc(100vh - 96px);
   }
 
   .tx-top-bar {
