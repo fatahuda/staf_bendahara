@@ -4,6 +4,7 @@ const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './style.css',
+  './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './js/app.js',
