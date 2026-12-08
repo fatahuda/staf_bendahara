@@ -573,6 +573,214 @@ textarea.form-input {
   color: var(--pink-btn);
 }
 
+/* Catatan Sementara Uang Keluar */
+.temp-tx-card {
+  background: var(--card);
+  border: 1px solid var(--amber-border);
+  border-radius: 20px;
+  padding: 16px 15px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.temp-tx-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.temp-tx-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: var(--amber-text);
+  text-transform: uppercase;
+}
+
+.temp-tx-amount {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--amber-text);
+  margin-top: 2px;
+}
+
+.temp-tx-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.temp-count-badge {
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border: 1px solid var(--amber-border);
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+.btn-temp-add {
+  border: none;
+  background: var(--amber-text);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.btn-temp-add:hover {
+  opacity: 0.92;
+}
+
+.temp-filter-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.temp-filter-tabs button {
+  border: none;
+  background: transparent;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.temp-filter-tabs button.active {
+  background: #ffffff;
+  color: var(--amber-text);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.temp-tx-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.temp-tx-item {
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 10px 12px;
+  background: #fffdf7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.temp-tx-item.settled {
+  background: #f8fafc;
+  opacity: 0.88;
+}
+
+.temp-tx-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.temp-tx-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.temp-tx-sub {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.temp-tx-nominal {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--amber-text);
+  white-space: nowrap;
+}
+
+.temp-status-pill {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-top: 4px;
+}
+
+.temp-status-pill.open {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border: 1px solid var(--amber-border);
+}
+
+.temp-status-pill.direct_paid {
+  background: var(--green-bg);
+  color: var(--green-text);
+}
+
+.temp-status-pill.moved_out {
+  background: var(--blue-bg);
+  color: var(--blue-text);
+}
+
+.temp-tx-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-settle-temp {
+  border: 1px solid #a7f3d0;
+  background: var(--green-bg);
+  color: var(--green-text);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.settle-summary-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 12.5px;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.empty-state.compact-empty {
+  padding: 14px 8px;
+  font-size: 12.5px;
+}
+
 /* Bottom Transactions Section */
 .tx-card {
   background: var(--card);
