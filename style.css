@@ -260,18 +260,20 @@ body {
 /* Summary Grid (2 Cards) */
 .summary-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
 }
 
 .summary-card {
   border-radius: 20px;
-  padding: 16px 14px;
+  padding: 15px 14px;
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 92px;
+  min-height: 86px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .summary-card.in {
@@ -285,10 +287,11 @@ body {
 }
 
 .summary-card .label {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
+  white-space: nowrap;
 }
 
 .summary-card.in .label,
@@ -302,10 +305,13 @@ body {
 }
 
 .summary-card .amount {
-  font-size: clamp(1.12rem, 4.3vw, 1.48rem);
+  font-size: clamp(0.98rem, 1.15vw, 1.24rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  word-break: break-word;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Action Buttons (2 Columns) */
@@ -412,6 +418,7 @@ body {
   font-size: 1.18rem;
   font-weight: 800;
   color: var(--text-main);
+  white-space: nowrap;
 }
 
 .balance-actions {
@@ -556,6 +563,7 @@ body {
   font-weight: 800;
   color: var(--temp-main);
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 .temp-header-actions {
@@ -1244,7 +1252,7 @@ body {
 
   body.mobile-app-mode .summary-card {
     min-height: 62px;
-    padding: 8px 11px;
+    padding: 8px 10px;
     border-radius: 15px;
   }
 
@@ -1254,7 +1262,7 @@ body {
   }
 
   body.mobile-app-mode .summary-card .amount {
-    font-size: clamp(0.98rem, 4.2vw, 1.2rem);
+    font-size: clamp(0.92rem, 3.8vw, 1.12rem);
   }
 
   body.mobile-app-mode .action-grid {
