@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'staf-bendahara-v4';
+const CACHE_VERSION = 'staf-bendahara-v5';
 
 const APP_SHELL_ASSETS = [
   './',
