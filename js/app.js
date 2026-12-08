@@ -1,4 +1,4 @@
-const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxZX6JEByIfB_Nv8SvkoWwQRjievxwkkyXbiNylToqrtJSHeCn6A-PNVbaIt0xMrRO6/exec";
+const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx8eJVgR8Ij_BZoFhZ6lUiiBR-OffchJ_DikYBhZiSAIWBHFqlwwBIif2AbNm9_qGJb/exec";
 
 const GAS_URL_STORAGE = "kas_gas_webapp_url_v3";
 const SESSION_KEY = "kas_app_session_v3";
@@ -20,7 +20,10 @@ let syncQueue = [];
 let activeFilter = "all";
 let searchQuery = "";
 let activeMonthFilter = "all";
+let activeStartDateFilter = "";
+let activeEndDateFilter = "";
 let activeTempFilter = "open";
+let mobileTempCategory = "all";
 let autoSyncTimer = null;
 let isFlushingQueue = false;
 let acknowledgedDuplicateKey = "";
@@ -742,6 +745,7 @@ document.getElementById("loginForm")?.addEventListener("submit", async function 
 
 function enterDashboard() {
   if (!currentAccount) return;
+  document.body.classList.add("mobile-app-mode");
   document.getElementById("authView").classList.add("hidden");
   document.getElementById("dashboardView").classList.remove("hidden");
 
@@ -763,6 +767,9 @@ function enterDashboard() {
 
 function logoutAccount() {
   stopAutoSync();
+  closeMobileHistoryOverlay();
+  closeMobileTempOverlay();
+  document.body.classList.remove("mobile-app-mode");
   document.getElementById("accountDropdown").classList.add("hidden");
   localStorage.removeItem(SESSION_KEY);
   currentAccount = null;
@@ -775,6 +782,145 @@ function logoutAccount() {
   document.getElementById("dashboardView").classList.add("hidden");
   document.getElementById("authView").classList.remove("hidden");
   showToast("Anda telah keluar dari akun.");
+}
+
+// ==================== OVERLAY FULLSCREEN HP ====================
+function openMobileHistoryOverlay() {
+  const rightCol = document.querySelector(".dashboard-right-column");
+  const closeBtn = document.getElementById("btnMobileCloseHistory");
+  if (rightCol) rightCol.classList.add("mobile-overlay-open");
+  if (closeBtn) closeBtn.classList.remove("hidden");
+  renderTransactions();
+}
+
+function closeMobileHistoryOverlay() {
+  const rightCol = document.querySelector(".dashboard-right-column");
+  const closeBtn = document.getElementById("btnMobileCloseHistory");
+  if (rightCol) rightCol.classList.remove("mobile-overlay-open");
+  if (closeBtn) closeBtn.classList.add("hidden");
+}
+
+function openMobileTempOverlay() {
+  document.getElementById("mobileTempHistoryOverlay")?.classList.remove("hidden");
+  renderMobileTempOverlay();
+}
+
+function closeMobileTempOverlay() {
+  document.getElementById("mobileTempHistoryOverlay")?.classList.add("hidden");
+}
+
+function setMobileTempCategory(cat) {
+  mobileTempCategory = cat;
+  document.getElementById("mobileTempTabAll")?.classList.toggle("active", cat === "all");
+  document.getElementById("mobileTempTabOpen")?.classList.toggle("active", cat === "open");
+  document.getElementById("mobileTempTabSettled")?.classList.toggle("active", cat === "settled");
+  renderMobileTempOverlay();
+}
+
+function resetMobileTempFilters() {
+  mobileTempCategory = "all";
+  document.getElementById("mobileTempTabAll")?.classList.add("active");
+  document.getElementById("mobileTempTabOpen")?.classList.remove("active");
+  document.getElementById("mobileTempTabSettled")?.classList.remove("active");
+
+  const qEl = document.getElementById("mobileTempSearchInput");
+  const sEl = document.getElementById("mobileTempStartDate");
+  const eEl = document.getElementById("mobileTempEndDate");
+  if (qEl) qEl.value = "";
+  if (sEl) sEl.value = "";
+  if (eEl) eEl.value = "";
+  renderMobileTempOverlay();
+}
+
+function buildTempItemCardHtml(item) {
+  const isOpen = item.status === "open";
+  let statusLabel = "Belum Lunas";
+  let statusClass = "open";
+  let statusDetail = `Dicatat: ${item.initial_date || "-"}`;
+
+  if (item.status === "direct_paid") {
+    statusLabel = "Lunas Langsung";
+    statusClass = "direct_paid";
+    statusDetail = `Dicatat: ${item.initial_date || "-"} • Lunas: ${item.settled_date || "-"}`;
+  } else if (item.status === "moved_out") {
+    statusLabel = "Pindah ke Keluar Utama";
+    statusClass = "moved_out";
+    statusDetail = `Dicatat: ${item.initial_date || "-"} • Tgl Keluar: ${item.settled_date || "-"}`;
+  }
+
+  const catText = item.category ? ` • ${item.category}` : "";
+
+  return `
+    <div class="temp-tx-item ${isOpen ? "" : "settled"}">
+      <div class="temp-tx-top">
+        <div class="temp-tx-main-info">
+          <div class="temp-tx-title">${escapeHtml(item.description)}</div>
+          <div class="temp-tx-sub">${escapeHtml(statusDetail + catText)}</div>
+          <span class="temp-status-pill ${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="temp-tx-nominal">${formatRupiah(item.amount)}</div>
+      </div>
+      <div class="temp-tx-actions">
+        ${
+          isOpen
+            ? `<button type="button" class="btn-settle-temp" onclick="openSettleTempModal('${escapeHtml(item.id)}')">Selesaikan / Pindah</button>
+               <button type="button" class="btn-edit-tx" onclick="openEditTempTxModal('${escapeHtml(item.id)}')">Edit</button>`
+            : ""
+        }
+        <button type="button" class="btn-del-tx" onclick="deleteTempTx('${escapeHtml(item.id)}')">Hapus</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderMobileTempOverlay() {
+  const listEl = document.getElementById("mobileTempListContainer");
+  const openTotalEl = document.getElementById("tempOverlayOpenTotal");
+  const filteredBadgeEl = document.getElementById("mobileTempFilteredBadge");
+  const resetBtn = document.getElementById("btnResetMobileTempFilter");
+  if (!listEl) return;
+
+  const openItems = tempExpenses.filter((item) => item.status === "open");
+  const openTotal = openItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  if (openTotalEl) openTotalEl.textContent = formatRupiah(openTotal);
+
+  const q = String(document.getElementById("mobileTempSearchInput")?.value || "").trim().toLowerCase();
+  const startDate = String(document.getElementById("mobileTempStartDate")?.value || "").trim();
+  const endDate = String(document.getElementById("mobileTempEndDate")?.value || "").trim();
+
+  const hasFilter = mobileTempCategory !== "all" || Boolean(q) || Boolean(startDate) || Boolean(endDate);
+  resetBtn?.classList.toggle("hidden", !hasFilter);
+
+  const filtered = tempExpenses.filter((item) => {
+    if (mobileTempCategory === "open" && item.status !== "open") return false;
+    if (mobileTempCategory === "settled" && item.status === "open") return false;
+
+    const itemDate = String(item.initial_date || "").slice(0, 10);
+    if (startDate && itemDate && itemDate < startDate) return false;
+    if (endDate && itemDate && itemDate > endDate) return false;
+
+    if (q) {
+      const hay = [item.description || "", item.category || "", item.initial_date || "", item.settled_date || ""]
+        .join(" ")
+        .toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  if (filteredBadgeEl) {
+    filteredBadgeEl.textContent = hasFilter
+      ? `${filtered.length} / ${tempExpenses.length} catatan`
+      : `${filtered.length} catatan`;
+  }
+
+  if (!filtered.length) {
+    listEl.innerHTML =
+      '<div class="empty-state compact-empty">Tidak ada catatan sementara yang sesuai filter.</div>';
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(buildTempItemCardHtml).join("");
 }
 
 document.addEventListener("visibilitychange", function () {
@@ -989,8 +1135,12 @@ async function clearAllTransactions() {
 // ==================== CATATAN SEMENTARA UANG KELUAR ====================
 function setTempFilter(mode) {
   activeTempFilter = mode === "all" ? "all" : "open";
-  document.getElementById("tempTabOpen")?.classList.toggle("active", activeTempFilter === "open");
-  document.getElementById("tempTabAll")?.classList.toggle("active", activeTempFilter === "all");
+  document.getElementById("tempTabOpenDesktop")?.classList.toggle("active", activeTempFilter === "open");
+  document.getElementById("tempTabAllDesktop")?.classList.toggle("active", activeTempFilter === "all");
+  renderTempExpenses();
+}
+
+function onTempDesktopFilterChange() {
   renderTempExpenses();
 }
 
@@ -1214,69 +1364,49 @@ async function deleteTempTx(id) {
 }
 
 function renderTempExpenses() {
-  const amountEl = document.getElementById("tempTotalDisplay");
-  const badgeEl = document.getElementById("tempActiveCountBadge");
-  const listEl = document.getElementById("tempTxListContainer");
-  if (!amountEl || !badgeEl || !listEl) return;
-
   const openItems = tempExpenses.filter((item) => item.status === "open");
   const openTotal = openItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
-  amountEl.textContent = formatRupiah(openTotal);
-  badgeEl.textContent = `${openItems.length} belum lunas`;
+  // Update desktop header
+  const amountDesktop = document.getElementById("tempTotalDisplayDesktop");
+  const badgeDesktop = document.getElementById("tempActiveCountBadgeDesktop");
+  const listDesktop = document.getElementById("tempTxListContainerDesktop");
+  if (amountDesktop) amountDesktop.textContent = formatRupiah(openTotal);
+  if (badgeDesktop) badgeDesktop.textContent = `${openItems.length} belum lunas`;
 
-  const visibleItems = activeTempFilter === "all" ? tempExpenses : openItems;
+  // Update mobile summary card
+  const amountMobile = document.getElementById("tempTotalDisplayMobile");
+  const badgeMobile = document.getElementById("tempActiveCountBadgeMobile");
+  const allBadgeMobile = document.getElementById("mobileTempAllBadge");
+  if (amountMobile) amountMobile.textContent = formatRupiah(openTotal);
+  if (badgeMobile) badgeMobile.textContent = `${openItems.length} belum lunas`;
+  if (allBadgeMobile) allBadgeMobile.textContent = `${tempExpenses.length} catatan`;
 
-  if (!visibleItems.length) {
-    listEl.innerHTML =
-      activeTempFilter === "all"
-        ? '<div class="empty-state compact-empty">Belum ada catatan sementara.</div>'
-        : '<div class="empty-state compact-empty">Tidak ada catatan sementara yang belum lunas.</div>';
-    return;
+  if (listDesktop) {
+    const qDesktop = String(document.getElementById("tempSearchInputDesktop")?.value || "")
+      .trim()
+      .toLowerCase();
+    let visibleItems = activeTempFilter === "all" ? tempExpenses : openItems;
+    if (qDesktop) {
+      visibleItems = visibleItems.filter((item) => {
+        const hay = [item.description || "", item.category || "", item.initial_date || ""]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(qDesktop);
+      });
+    }
+
+    if (!visibleItems.length) {
+      listDesktop.innerHTML =
+        activeTempFilter === "all"
+          ? '<div class="empty-state compact-empty">Belum ada catatan sementara.</div>'
+          : '<div class="empty-state compact-empty">Tidak ada catatan sementara yang belum lunas.</div>';
+    } else {
+      listDesktop.innerHTML = visibleItems.map(buildTempItemCardHtml).join("");
+    }
   }
 
-  listEl.innerHTML = visibleItems
-    .map((item) => {
-      const isOpen = item.status === "open";
-      let statusLabel = "Belum Lunas";
-      let statusClass = "open";
-      let statusDetail = `Dicatat: ${item.initial_date || "-"}`;
-
-      if (item.status === "direct_paid") {
-        statusLabel = "Lunas Langsung";
-        statusClass = "direct_paid";
-        statusDetail = `Dicatat: ${item.initial_date || "-"} • Lunas: ${item.settled_date || "-"}`;
-      } else if (item.status === "moved_out") {
-        statusLabel = "Pindah ke Keluar Utama";
-        statusClass = "moved_out";
-        statusDetail = `Dicatat: ${item.initial_date || "-"} • Tgl Keluar: ${item.settled_date || "-"}`;
-      }
-
-      const catText = item.category ? ` • ${item.category}` : "";
-
-      return `
-        <div class="temp-tx-item ${isOpen ? "" : "settled"}">
-          <div class="temp-tx-top">
-            <div>
-              <div class="temp-tx-title">${escapeHtml(item.description)}</div>
-              <div class="temp-tx-sub">${escapeHtml(statusDetail + catText)}</div>
-              <span class="temp-status-pill ${statusClass}">${statusLabel}</span>
-            </div>
-            <div class="temp-tx-nominal">${formatRupiah(item.amount)}</div>
-          </div>
-          <div class="temp-tx-actions">
-            ${
-              isOpen
-                ? `<button type="button" class="btn-settle-temp" onclick="openSettleTempModal('${escapeHtml(item.id)}')">Selesaikan / Pindah</button>
-                   <button type="button" class="btn-edit-tx" onclick="openEditTempTxModal('${escapeHtml(item.id)}')">Edit</button>`
-                : ""
-            }
-            <button type="button" class="btn-del-tx" onclick="deleteTempTx('${escapeHtml(item.id)}')">Hapus</button>
-          </div>
-        </div>
-      `;
-    })
-    .join("");
+  renderMobileTempOverlay();
 }
 
 async function handleManualRefresh() {
@@ -1391,8 +1521,13 @@ function setFilter(filter) {
 function onSearchOrMonthChange() {
   const searchEl = document.getElementById("txSearchInput");
   const monthEl = document.getElementById("txMonthFilter");
+  const startEl = document.getElementById("txStartDateFilter");
+  const endEl = document.getElementById("txEndDateFilter");
+
   searchQuery = String(searchEl?.value || "").trim().toLowerCase();
   activeMonthFilter = monthEl?.value || "all";
+  activeStartDateFilter = String(startEl?.value || "").trim();
+  activeEndDateFilter = String(endEl?.value || "").trim();
 
   document.getElementById("btnClearSearch")?.classList.toggle("hidden", !searchQuery);
   renderTransactions();
@@ -1409,6 +1544,8 @@ function resetHistoryFilters() {
   activeFilter = "all";
   searchQuery = "";
   activeMonthFilter = "all";
+  activeStartDateFilter = "";
+  activeEndDateFilter = "";
 
   document.getElementById("tabAll").classList.add("active");
   document.getElementById("tabIn").classList.remove("active");
@@ -1416,8 +1553,12 @@ function resetHistoryFilters() {
 
   const searchEl = document.getElementById("txSearchInput");
   const monthEl = document.getElementById("txMonthFilter");
+  const startEl = document.getElementById("txStartDateFilter");
+  const endEl = document.getElementById("txEndDateFilter");
   if (searchEl) searchEl.value = "";
   if (monthEl) monthEl.value = "all";
+  if (startEl) startEl.value = "";
+  if (endEl) endEl.value = "";
 
   document.getElementById("btnClearSearch")?.classList.add("hidden");
   renderTransactions();
@@ -1453,6 +1594,9 @@ function buildActiveFilterCaption() {
   const parts = [];
   if (activeMonthFilter !== "all") {
     parts.push(`Bulan ${formatMonthOptionLabel(activeMonthFilter)}`);
+  }
+  if (activeStartDateFilter || activeEndDateFilter) {
+    parts.push(`Rentang ${activeStartDateFilter || "..."} s.d. ${activeEndDateFilter || "..."}`);
   }
   if (activeFilter === "in") {
     parts.push("Transaksi Masuk");
@@ -1514,15 +1658,31 @@ function renderTransactions() {
 
   const container = document.getElementById("txListContainer");
   const badge = document.getElementById("txCountBadge");
+  const mobileBadge = document.getElementById("mobileTxTotalBadge");
   const resetBtn = document.getElementById("btnResetAllFilters");
 
+  if (mobileBadge) {
+    mobileBadge.textContent = `${transactions.length} transaksi`;
+  }
+
   const hasAnyFilter =
-    activeFilter !== "all" || Boolean(searchQuery) || activeMonthFilter !== "all";
+    activeFilter !== "all" ||
+    Boolean(searchQuery) ||
+    activeMonthFilter !== "all" ||
+    Boolean(activeStartDateFilter) ||
+    Boolean(activeEndDateFilter);
   resetBtn?.classList.toggle("hidden", !hasAnyFilter);
 
   const filtered = transactions.filter((t) => {
     if (activeFilter !== "all" && t.type !== activeFilter) return false;
     if (activeMonthFilter !== "all" && getMonthGroupKey(t.tx_date) !== activeMonthFilter) {
+      return false;
+    }
+    const txDateClean = String(t.tx_date || "").slice(0, 10);
+    if (activeStartDateFilter && txDateClean && txDateClean < activeStartDateFilter) {
+      return false;
+    }
+    if (activeEndDateFilter && txDateClean && txDateClean > activeEndDateFilter) {
       return false;
     }
     if (searchQuery) {
