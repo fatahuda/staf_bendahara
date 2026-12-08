@@ -204,6 +204,35 @@
           </div>
         </section>
 
+        <!-- CATATAN SEMENTARA UANG KELUAR -->
+        <section class="temp-tx-card" aria-label="Catatan Sementara Uang Keluar">
+          <div class="temp-tx-head">
+            <div>
+              <div class="temp-tx-label">CATATAN SEMENTARA (KELUAR)</div>
+              <div id="tempTotalDisplay" class="temp-tx-amount">Rp 0</div>
+            </div>
+            <div class="temp-tx-meta-right">
+              <span id="tempActiveCountBadge" class="temp-count-badge">0 belum lunas</span>
+              <button type="button" class="btn-temp-add" onclick="openTempTxModal()">
+                + Catat Sementara
+              </button>
+            </div>
+          </div>
+
+          <div class="temp-filter-tabs">
+            <button type="button" id="tempTabOpen" class="active" onclick="setTempFilter('open')">
+              Belum Lunas
+            </button>
+            <button type="button" id="tempTabAll" onclick="setTempFilter('all')">
+              Semua Catatan
+            </button>
+          </div>
+
+          <div id="tempTxListContainer" class="temp-tx-list">
+            <div class="empty-state compact-empty">Belum ada catatan sementara.</div>
+          </div>
+        </section>
+
         <aside class="desktop-side-panel">
           <div class="desktop-side-head">
             <span>Pratinjau Format WA</span>
@@ -385,6 +414,116 @@
 
         <button type="submit" id="modalSubmitBtn" class="modal-submit in">
           Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH / EDIT CATATAN SEMENTARA -->
+  <div id="tempTxModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="tempModalTitle" class="modal-title" style="color:var(--amber-text);">Catat Pengeluaran Sementara</h3>
+        <button type="button" class="btn-close-modal" onclick="closeTempTxModal()">✕</button>
+      </div>
+
+      <form id="tempTxForm">
+        <input type="hidden" id="tempEditId" value="" />
+
+        <div class="form-group">
+          <label class="form-label" for="tempDesc">Keterangan / Keperluan</label>
+          <input
+            type="text"
+            id="tempDesc"
+            class="form-input"
+            placeholder="Contoh: Transfer keperluan Kepsek / Beli charger HP madrasah"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tempCategory">Kategori (Opsional)</label>
+          <input
+            type="text"
+            id="tempCategory"
+            class="form-input"
+            placeholder="Contoh: Talangan Pribadi / Operasional / Perlengkapan"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tempAmount">Nominal (Rp)</label>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="tempAmount"
+            class="form-input"
+            placeholder="Contoh: Rp 500.000"
+            oninput="onAmountCurrencyInput(this)"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="tempDate">Tanggal Pencatatan Awal</label>
+          <input type="date" id="tempDate" class="form-input" required />
+        </div>
+
+        <button type="submit" id="tempSubmitBtn" class="btn-primary-full" style="background:var(--amber-text);">
+          Simpan Catatan Sementara
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PELUNASAN / PINDAH CATATAN SEMENTARA -->
+  <div id="settleTempModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 class="modal-title">Selesaikan Catatan Sementara</h3>
+        <button type="button" class="btn-close-modal" onclick="closeSettleTempModal()">✕</button>
+      </div>
+
+      <form id="settleTempForm">
+        <input type="hidden" id="settleTempId" value="" />
+
+        <div id="settleTempInfo" class="settle-summary-box"></div>
+
+        <div class="form-group">
+          <span class="form-label">Pilih Status Penyelesaian</span>
+          <div class="radio-group">
+            <label class="radio-card">
+              <input
+                type="radio"
+                name="settleMode"
+                value="direct_paid"
+                checked
+                onchange="onSettleModeChange()"
+              />
+              <span>Selesai / Diganti Langsung (Tidak masuk pengeluaran utama)</span>
+            </label>
+            <label class="radio-card">
+              <input
+                type="radio"
+                name="settleMode"
+                value="move_to_out"
+                onchange="onSettleModeChange()"
+              />
+              <span>Tanggungan Madrasah (Pindah ke Catatan Keluar Utama)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label id="settleDateLabel" class="form-label" for="settleDateInput">
+            Tanggal Pelunasan / Pengembalian (Opsional)
+          </label>
+          <input type="date" id="settleDateInput" class="form-input" />
+          <small id="settleDateHint" class="field-hint"></small>
+        </div>
+
+        <button type="submit" id="settleSubmitBtn" class="btn-primary-full" style="background:var(--wa-btn);">
+          Tandai Lunas (Selesai)
         </button>
       </form>
     </div>
