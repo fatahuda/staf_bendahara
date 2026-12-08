@@ -1,4 +1,4 @@
-const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx8eJVgR8Ij_BZoFhZ6lUiiBR-OffchJ_DikYBhZiSAIWBHFqlwwBIif2AbNm9_qGJb/exec";
+const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxZX6JEByIfB_Nv8SvkoWwQRjievxwkkyXbiNylToqrtJSHeCn6A-PNVbaIt0xMrRO6/exec";
 
 const GAS_URL_STORAGE = "kas_gas_webapp_url_v3";
 const SESSION_KEY = "kas_app_session_v3";
@@ -356,6 +356,20 @@ function enqueueSyncOperation(op) {
     return;
   }
 
+  if (entry.action === "upsert_temp_expense" && entry.temp_expense?.id) {
+    const targetId = String(entry.temp_expense.id);
+    syncQueue = syncQueue.filter(
+      (q) => !(q.action === "upsert_temp_expense" && String(q.temp_expense?.id) === targetId)
+    );
+  }
+
+  if (entry.action === "delete_temp_expense" && entry.id) {
+    const targetId = String(entry.id);
+    syncQueue = syncQueue.filter(
+      (q) => !(q.action === "upsert_temp_expense" && String(q.temp_expense?.id) === targetId)
+    );
+  }
+
   if (entry.action === "update_transaction" && entry.transaction?.id) {
     const targetId = String(entry.transaction.id);
     const pendingAddIdx = syncQueue.findIndex(
@@ -431,6 +445,23 @@ async function executeSyncOperation(op) {
   if (op.action === "delete_transaction") {
     await callSheetApi({
       action: "delete_transaction",
+      id: op.id,
+      user_id: op.user_id
+    });
+    return;
+  }
+
+  if (op.action === "upsert_temp_expense") {
+    await callSheetApi({
+      action: "upsert_temp_expense",
+      temp_expense: op.temp_expense
+    });
+    return;
+  }
+
+  if (op.action === "delete_temp_expense") {
+    await callSheetApi({
+      action: "delete_temp_expense",
       id: op.id,
       user_id: op.user_id
     });
@@ -993,7 +1024,7 @@ function closeTempTxModal() {
   document.getElementById("tempTxModal")?.classList.add("hidden");
 }
 
-document.getElementById("tempTxForm")?.addEventListener("submit", function (e) {
+document.getElementById("tempTxForm")?.addEventListener("submit", async function (e) {
   e.preventDefault();
   if (!currentAccount) return;
 
@@ -1013,6 +1044,7 @@ document.getElementById("tempTxForm")?.addEventListener("submit", function (e) {
     if (idx === -1) return;
     tempExpenses[idx] = {
       ...tempExpenses[idx],
+      user_id: currentAccount.id,
       description,
       category,
       amount,
@@ -1020,9 +1052,11 @@ document.getElementById("tempTxForm")?.addEventListener("submit", function (e) {
       updated_at: new Date().toISOString()
     };
     saveTempExpensesLocal();
+    enqueueSyncOperation({ action: "upsert_temp_expense", temp_expense: tempExpenses[idx] });
     renderTempExpenses();
     closeTempTxModal();
     showToast("Catatan sementara diperbarui.");
+    if (getSheetUrl() && currentAccount.mode === "sheet") await flushSyncQueue(false);
     return;
   }
 
@@ -1035,14 +1069,18 @@ document.getElementById("tempTxForm")?.addEventListener("submit", function (e) {
     initial_date,
     status: "open",
     settled_date: "",
-    created_at: new Date().toISOString()
+    moved_tx_id: "",
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString()
   };
 
   tempExpenses.unshift(newTemp);
   saveTempExpensesLocal();
+  enqueueSyncOperation({ action: "upsert_temp_expense", temp_expense: newTemp });
   renderTempExpenses();
   closeTempTxModal();
   showToast("Tercatat di Catatan Sementara (saldo kas utama belum berkurang).");
+  if (getSheetUrl() && currentAccount.mode === "sheet") await flushSyncQueue(false);
 });
 
 function openSettleTempModal(id) {
@@ -1115,14 +1153,17 @@ document.getElementById("settleTempForm")?.addEventListener("submit", async func
     const finalDate = pickedDate || getTodayIsoDate();
     tempExpenses[idx] = {
       ...target,
+      user_id: currentAccount.id,
       status: "direct_paid",
       settled_date: finalDate,
       updated_at: new Date().toISOString()
     };
     saveTempExpensesLocal();
+    enqueueSyncOperation({ action: "upsert_temp_expense", temp_expense: tempExpenses[idx] });
     renderTempExpenses();
     closeSettleTempModal();
     showToast(`Catatan sementara lunas (${formatShortDate(finalDate)}) tanpa masuk pengeluaran utama.`);
+    if (getSheetUrl() && currentAccount.mode === "sheet") await flushSyncQueue(false);
     return;
   }
 
@@ -1144,12 +1185,14 @@ document.getElementById("settleTempForm")?.addEventListener("submit", async func
 
   tempExpenses[idx] = {
     ...target,
+    user_id: currentAccount.id,
     status: "moved_out",
     settled_date: finalTxDate,
     moved_tx_id: newOutTx.id,
     updated_at: new Date().toISOString()
   };
   saveTempExpensesLocal();
+  enqueueSyncOperation({ action: "upsert_temp_expense", temp_expense: tempExpenses[idx] });
 
   renderAll();
   closeSettleTempModal();
@@ -1160,12 +1203,14 @@ document.getElementById("settleTempForm")?.addEventListener("submit", async func
   }
 });
 
-function deleteTempTx(id) {
+async function deleteTempTx(id) {
   if (!confirm("Hapus catatan sementara ini?")) return;
   tempExpenses = tempExpenses.filter((item) => String(item.id) !== String(id));
   saveTempExpensesLocal();
+  enqueueSyncOperation({ action: "delete_temp_expense", id, user_id: currentAccount.id });
   renderTempExpenses();
   showToast("Catatan sementara dihapus.");
+  if (getSheetUrl() && currentAccount?.mode === "sheet") await flushSyncQueue(false);
 }
 
 function renderTempExpenses() {
@@ -1266,6 +1311,25 @@ function reconcileWithPendingQueue(remoteList) {
   );
 }
 
+function reconcileTempExpensesWithQueue(remoteList) {
+  const map = new Map();
+  (remoteList || []).forEach((item) => {
+    if (item && item.id) map.set(String(item.id), item);
+  });
+
+  syncQueue.forEach((op) => {
+    if (op.action === "upsert_temp_expense" && op.temp_expense?.id) {
+      map.set(String(op.temp_expense.id), op.temp_expense);
+    } else if (op.action === "delete_temp_expense" && op.id) {
+      map.delete(String(op.id));
+    }
+  });
+
+  return Array.from(map.values()).sort((a, b) =>
+    String(b.created_at || "").localeCompare(String(a.created_at || ""))
+  );
+}
+
 async function syncWithSheet(showMsg = true) {
   if (!currentAccount) return;
   if (!getSheetUrl() || currentAccount.mode !== "sheet") {
@@ -1288,6 +1352,9 @@ async function syncWithSheet(showMsg = true) {
     });
     transactions = reconcileWithPendingQueue(res.transactions || []);
     saveTransactionsLocal();
+
+    tempExpenses = reconcileTempExpensesWithQueue(res.temp_expenses || []);
+    saveTempExpensesLocal();
 
     const templateUpdated = reconcileWaTemplatesFromRemote(
       res.wa_templates,
