@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#090d16" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Staf Bendahara" />
@@ -22,7 +22,7 @@
   <div id="authView" class="auth-container">
     <div class="auth-card">
       <div class="auth-header">
-        <div class="auth-badge">BUKU KAS BENDAHARA</div>
+        <div class="auth-badge">Buku Kas Bendahara</div>
         <h1>Staf Bendahara</h1>
         <p>Masuk atau buat akun baru untuk mencatat pemasukan &amp; pengeluaran dengan sinkronisasi Google Sheets.</p>
       </div>
@@ -78,7 +78,7 @@
         <div class="temp-expense-card desktop-temp-card">
           <div class="temp-card-header">
             <div>
-              <div class="temp-card-label">CATATAN SEMENTARA (KELUAR)</div>
+              <div class="temp-card-label">Catatan Sementara (Keluar)</div>
               <div class="temp-card-amount" id="tempTotalDisplayDesktop">Rp 0</div>
             </div>
             <div class="temp-header-actions">
@@ -106,36 +106,9 @@
           <h1 id="accountHeaderTitle">Staf Bendahara</h1>
         </header>
 
-        <section class="summary-grid">
-          <div class="summary-card in">
-            <div class="label">TOTAL UANG MASUK</div>
-            <div class="amount" id="totalInDisplay">Rp 0</div>
-          </div>
-          <div class="summary-card out">
-            <div class="label">TOTAL UANG KELUAR</div>
-            <div class="amount" id="totalOutDisplay">Rp 0</div>
-          </div>
-        </section>
-
-        <section class="action-grid">
-          <button type="button" class="btn-tx in" onclick="openTxModal('in')">+ Catat Uang Masuk</button>
-          <button type="button" class="btn-tx out" onclick="openTxModal('out')">− Catat Uang Keluar</button>
-        </section>
-
-        <section class="wa-action-grid">
-          <button type="button" class="btn-wa-report in" onclick="openWaModal('in')">
-            <span class="wa-icon">💬</span>
-            <span>Kirim Rekap Masuk (WA)</span>
-          </button>
-          <button type="button" class="btn-wa-report out" onclick="openWaModal('out')">
-            <span class="wa-icon">💬</span>
-            <span>Kirim Rekap Keluar (WA)</span>
-          </button>
-        </section>
-
         <section class="balance-card">
           <div class="balance-info">
-            <div class="label">SISA SALDO KAS</div>
+            <div class="label">Sisa Saldo Kas</div>
             <div class="amount" id="balanceDisplay">Rp 0</div>
           </div>
 
@@ -162,6 +135,33 @@
           </div>
         </section>
 
+        <section class="summary-grid">
+          <div class="summary-card in">
+            <div class="label">Total Uang Masuk</div>
+            <div class="amount" id="totalInDisplay">Rp 0</div>
+          </div>
+          <div class="summary-card out">
+            <div class="label">Total Uang Keluar</div>
+            <div class="amount" id="totalOutDisplay">Rp 0</div>
+          </div>
+        </section>
+
+        <section class="action-grid">
+          <button type="button" class="btn-tx in" onclick="openTxModal('in')">+ Catat Uang Masuk</button>
+          <button type="button" class="btn-tx out" onclick="openTxModal('out')">− Catat Uang Keluar</button>
+        </section>
+
+        <section class="wa-action-grid">
+          <button type="button" class="btn-wa-report in" onclick="openWaModal('in')">
+            <span class="wa-icon">💬</span>
+            <span>Kirim Rekap Masuk (WA)</span>
+          </button>
+          <button type="button" class="btn-wa-report out" onclick="openWaModal('out')">
+            <span class="wa-icon">💬</span>
+            <span>Kirim Rekap Keluar (WA)</span>
+          </button>
+        </section>
+
         <!-- KHUSUS TAMPILAN HP: TOMBOL RIWAYAT TRANSAKSI & KARTU CATATAN SEMENTARA -->
         <div class="mobile-only-controls">
           <button type="button" class="btn-mobile-history" onclick="openMobileHistoryOverlay()">
@@ -175,7 +175,7 @@
           <section class="mobile-temp-summary-card">
             <div class="mobile-temp-top">
               <div>
-                <div class="temp-card-label">CATATAN SEMENTARA (KELUAR)</div>
+                <div class="temp-card-label">Catatan Sementara (Keluar)</div>
                 <div class="temp-card-amount" id="tempTotalDisplayMobile">Rp 0</div>
                 <div class="mobile-temp-sub" id="tempActiveCountBadgeMobile">0 belum lunas</div>
               </div>
@@ -480,7 +480,7 @@
   <div id="sheetConfigModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" style="color:#0f172a;">Koneksi Google Sheets</div>
+        <div class="modal-title" style="color:#090d16;">Koneksi Google Sheets</div>
         <button type="button" class="btn-close-modal" onclick="closeSheetConfigModal()">✕</button>
       </div>
       <form id="sheetConfigForm" class="modal-form">
@@ -491,7 +491,7 @@
           <label for="gasUrlInput">URL Web App Google Apps Script</label>
           <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/...../exec" />
         </div>
-        <button type="submit" class="modal-submit" style="background:#0f172a;">Simpan &amp; Uji Koneksi</button>
+        <button type="submit" class="modal-submit" style="background:#090d16;">Simpan &amp; Uji Koneksi</button>
       </form>
     </div>
   </div>
@@ -500,7 +500,7 @@
   <div id="exportModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" style="color:#0f172a;">Export Laporan (.xlsx)</div>
+        <div class="modal-title" style="color:#090d16;">Export Laporan (.xlsx)</div>
         <button type="button" class="btn-close-modal" onclick="closeExportModal()">✕</button>
       </div>
       <form id="exportForm" class="modal-form">
@@ -551,7 +551,7 @@
           </div>
         </div>
 
-        <button type="submit" class="modal-submit" style="background:#0f172a;">Unduh Laporan Excel</button>
+        <button type="submit" class="modal-submit" style="background:#090d16;">Unduh Laporan Excel</button>
       </form>
     </div>
   </div>
