@@ -1,24 +1,23 @@
-const CACHE_VERSION = 'staf-bendahara-v6';
+const CACHE_VERSION = 'staf-bendahara-v7';
+const STATIC_CACHE = `${CACHE_VERSION}-static`;
+const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './style.css',
   './manifest.json',
+  './icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './js/app.js',
-  './js/export-excel.js',
-  './js/wa-report.js'
+  './js/wa-report.js',
+  './js/export-excel.js'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then(async (cache) => {
-      await Promise.allSettled(
-        APP_SHELL_ASSETS.map((asset) => cache.add(asset))
-      );
-    })
+    caches.open(STATIC_CACHE).then((cache) => cache.addAll(APP_SHELL_ASSETS))
   );
   self.skipWaiting();
 });
@@ -28,8 +27,8 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_VERSION)
-          .map((oldKey) => caches.delete(oldKey))
+          .filter((key) => !key.startsWith(CACHE_VERSION))
+          .map((key) => caches.delete(key))
       )
     )
   );
@@ -37,59 +36,64 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (request.method !== 'GET') return;
+  const req = event.request;
+  if (req.method !== 'GET') return;
 
-  const url = new URL(request.url);
+  const url = new URL(req.url);
 
-  if (
-    url.hostname.includes('script.google.com') ||
-    url.hostname.includes('script.googleusercontent.com') ||
-    url.hostname.includes('googleapis.com')
-  ) {
+  // Jangan intercept API Google Apps Script
+  if (url.hostname.includes('script.google.com') || url.hostname.includes('script.googleusercontent.com')) {
     return;
   }
 
-  if (request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+  // Navigasi HTML: Network-first, fallback ke cache index.html saat offline
+  if (req.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((networkRes) => {
-          if (networkRes && networkRes.ok) {
-            const copy = networkRes.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put('./index.html', copy));
-          }
-          return networkRes;
+      fetch(req)
+        .then((res) => {
+          const copy = res.clone();
+          caches.open(STATIC_CACHE).then((cache) => cache.put('./index.html', copy));
+          return res;
         })
         .catch(() => caches.match('./index.html'))
     );
     return;
   }
 
+  // Aset lokal: Cache-first, update di latar belakang
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(request)
-        .then((networkRes) => {
-          if (networkRes && networkRes.ok) {
-            const copy = networkRes.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return networkRes;
-        })
-        .catch(() => caches.match(request))
+      caches.match(req).then((cached) => {
+        const networkFetch = fetch(req)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(req, copy));
+            }
+            return res;
+          })
+          .catch(() => cached);
+
+        return cached || networkFetch;
+      })
     );
     return;
   }
 
+  // Aset eksternal (Google Fonts, SheetJS CDN): Stale-while-revalidate
   event.respondWith(
-    caches.match(request).then((cached) => {
-      if (cached) return cached;
-      return fetch(request).then((networkRes) => {
-        if (networkRes && networkRes.ok) {
-          const copy = networkRes.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-        }
-        return networkRes;
-      });
+    caches.match(req).then((cached) => {
+      const fetchPromise = fetch(req)
+        .then((res) => {
+          if (res && (res.status === 200 || res.type === 'opaque')) {
+            const copy = res.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      return cached || fetchPromise;
     })
   );
 });
