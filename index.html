@@ -496,6 +496,66 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL 4: EXPORT LAPORAN EXCEL ==================== -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title" style="color:#0f172a;">Export Laporan (.xlsx)</div>
+        <button type="button" class="btn-close-modal" onclick="closeExportModal()">✕</button>
+      </div>
+      <form id="exportForm" class="modal-form">
+        <div class="form-group">
+          <label for="exportModeSelect">Jenis Laporan</label>
+          <select id="exportModeSelect" onchange="syncExportModeRadios()">
+            <option value="all">Semua Transaksi (Masuk &amp; Keluar)</option>
+            <option value="in">Hanya Uang Masuk</option>
+            <option value="out">Hanya Uang Keluar</option>
+            <option value="range">Rekap Rentang Periode</option>
+          </select>
+          <div class="hidden">
+            <input type="radio" name="exportMode" value="all" checked />
+            <input type="radio" name="exportMode" value="in" />
+            <input type="radio" name="exportMode" value="out" />
+            <input type="radio" name="exportMode" value="range" />
+          </div>
+        </div>
+
+        <div id="periodFilterSection" class="form-group hidden">
+          <label>Rentang Waktu</label>
+          <div class="filter-tabs" style="margin-bottom:8px;">
+            <button type="button" class="filter-tab active" id="periodTabDay" onclick="setPeriodMode('day')">Harian</button>
+            <button type="button" class="filter-tab" id="periodTabMonth" onclick="setPeriodMode('month')">Bulanan</button>
+            <button type="button" class="filter-tab" id="periodTabAllTime" onclick="setPeriodMode('all_time')">Semua</button>
+          </div>
+
+          <div id="dayRangeInputs" class="wa-period-row">
+            <div class="form-group">
+              <label for="expStartDate">Dari Tanggal</label>
+              <input type="date" id="expStartDate" />
+            </div>
+            <div class="form-group">
+              <label for="expEndDate">Sampai Tanggal</label>
+              <input type="date" id="expEndDate" />
+            </div>
+          </div>
+
+          <div id="monthRangeInputs" class="wa-period-row hidden">
+            <div class="form-group">
+              <label for="expStartMonth">Dari Bulan</label>
+              <input type="month" id="expStartMonth" />
+            </div>
+            <div class="form-group">
+              <label for="expEndMonth">Sampai Bulan</label>
+              <input type="month" id="expEndMonth" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="modal-submit" style="background:#0f172a;">Unduh Laporan Excel</button>
+      </form>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
