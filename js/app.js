@@ -369,7 +369,11 @@ function enqueueSyncOperation(op) {
   if (entry.action === "delete_temp_expense" && entry.id) {
     const targetId = String(entry.id);
     syncQueue = syncQueue.filter(
-      (q) => !(q.action === "upsert_temp_expense" && String(q.temp_expense?.id) === targetId)
+      (q) =>
+        !(
+          (q.action === "upsert_temp_expense" && String(q.temp_expense?.id) === targetId) ||
+          (q.action === "delete_temp_expense" && String(q.id) === targetId)
+        )
     );
   }
 
@@ -1357,7 +1361,11 @@ async function deleteTempTx(id) {
   if (!confirm("Hapus catatan sementara ini?")) return;
   tempExpenses = tempExpenses.filter((item) => String(item.id) !== String(id));
   saveTempExpensesLocal();
-  enqueueSyncOperation({ action: "delete_temp_expense", id, user_id: currentAccount.id });
+  enqueueSyncOperation({
+    action: "delete_temp_expense",
+    id,
+    user_id: currentAccount?.id || ""
+  });
   renderTempExpenses();
   showToast("Catatan sementara dihapus.");
   if (getSheetUrl() && currentAccount?.mode === "sheet") await flushSyncQueue(false);
