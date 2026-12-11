@@ -1,14 +1,52 @@
-let exportPeriodMode = "day";
+let activePeriodMode = "day";
+
+function exportToExcel() {
+  if (document.getElementById("exportModal")) {
+    openExportModal();
+    return;
+  }
+  exportExcelReport({ mode: "all", periodMode: "all_time" });
+}
+
+function syncExportModeRadios() {
+  const selectEl = document.getElementById("exportModeSelect");
+  const selectedVal = selectEl?.value || "all";
+  const radio = document.querySelector(`input[name="exportMode"][value="${selectedVal}"]`);
+  if (radio) radio.checked = true;
+  onExportOptionChange();
+}
 
 function openExportModal() {
   document.getElementById("accountDropdown")?.classList.add("hidden");
-  const today = new Date().toISOString().slice(0, 10);
-  const thisMonth = today.slice(0, 7);
 
-  if (!document.getElementById("expStartDate").value) document.getElementById("expStartDate").value = today;
-  if (!document.getElementById("expEndDate").value) document.getElementById("expEndDate").value = today;
-  if (!document.getElementById("expStartMonth").value) document.getElementById("expStartMonth").value = thisMonth;
-  if (!document.getElementById("expEndMonth").value) document.getElementById("expEndMonth").value = thisMonth;
+  if (!transactions.length) {
+    showToast("Belum ada transaksi untuk diekspor.");
+    return;
+  }
+
+  const today = getTodayIsoDate();
+  const currentMonth = today.slice(0, 7);
+
+  const dates = transactions
+    .map((t) => String(t.tx_date || "").slice(0, 10))
+    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    .sort();
+
+  const earliestDate = dates[0] || today;
+  const earliestMonth = earliestDate.slice(0, 7);
+
+  const startDateEl = document.getElementById("expStartDate");
+  const endDateEl = document.getElementById("expEndDate");
+  const startMonthEl = document.getElementById("expStartMonth");
+  const endMonthEl = document.getElementById("expEndMonth");
+
+  if (startDateEl && !startDateEl.value) startDateEl.value = earliestDate;
+  if (endDateEl && !endDateEl.value) endDateEl.value = today;
+  if (startMonthEl && !startMonthEl.value) startMonthEl.value = earliestMonth;
+  if (endMonthEl && !endMonthEl.value) endMonthEl.value = currentMonth;
+
+  const modeSelect = document.getElementById("exportModeSelect");
+  if (modeSelect) modeSelect.value = getSelectedExportMode();
 
   onExportOptionChange();
   document.getElementById("exportModal").classList.remove("hidden");
@@ -19,266 +57,398 @@ function closeExportModal() {
 }
 
 function getSelectedExportMode() {
-  return document.querySelector('input[name="exportMode"]:checked')?.value || "all";
+  const checked = document.querySelector('input[name="exportMode"]:checked');
+  return checked ? checked.value : "all";
 }
 
 function onExportOptionChange() {
   const mode = getSelectedExportMode();
   const periodSection = document.getElementById("periodFilterSection");
-  const allTimeBtn = document.getElementById("periodTabAllTime");
-
-  if (mode === "all") {
-    periodSection.classList.add("hidden");
-    return;
-  }
-
-  periodSection.classList.remove("hidden");
-
-  if (mode === "range") {
-    allTimeBtn.classList.add("hidden");
-    setPeriodMode(exportPeriodMode === "all_time" ? "day" : exportPeriodMode);
-  } else {
-    allTimeBtn.classList.remove("hidden");
-    setPeriodMode(exportPeriodMode);
-  }
+  if (!periodSection) return;
+  periodSection.classList.toggle("hidden", mode !== "range");
 }
 
 function setPeriodMode(mode) {
-  exportPeriodMode = mode;
-  document.getElementById("periodTabDay").classList.toggle("active", mode === "day");
-  document.getElementById("periodTabMonth").classList.toggle("active", mode === "month");
-  document.getElementById("periodTabAllTime").classList.toggle("active", mode === "all_time");
+  activePeriodMode = mode;
+  document.getElementById("periodTabDay")?.classList.toggle("active", mode === "day");
+  document.getElementById("periodTabMonth")?.classList.toggle("active", mode === "month");
+  document.getElementById("periodTabAllTime")?.classList.toggle("active", mode === "all_time");
 
-  document.getElementById("dayRangeInputs").classList.toggle("hidden", mode !== "day");
-  document.getElementById("monthRangeInputs").classList.toggle("hidden", mode !== "month");
-}
-
-function filterTransactionsByPeriod(list, mode, startDate, endDate, startMonth, endMonth) {
-  if (mode === "all_time") return list;
-
-  if (mode === "day") {
-    if (!startDate || !endDate) {
-      throw new Error("Silakan pilih tanggal awal dan tanggal akhir.");
-    }
-    const [minD, maxD] = startDate <= endDate ? [startDate, endDate] : [endDate, startDate];
-    return list.filter((t) => {
-      const d = String(t.tx_date || "").slice(0, 10);
-      return d && d >= minD && d <= maxD;
-    });
-  }
-
-  if (mode === "month") {
-    if (!startMonth || !endMonth) {
-      throw new Error("Silakan pilih bulan awal dan bulan akhir.");
-    }
-    const [minM, maxM] = startMonth <= endMonth ? [startMonth, endMonth] : [endMonth, startMonth];
-    return list.filter((t) => {
-      const m = String(t.tx_date || "").slice(0, 7);
-      return m && m >= minM && m <= maxM;
-    });
-  }
-
-  return list;
+  document.getElementById("dayRangeInputs")?.classList.toggle("hidden", mode !== "day");
+  document.getElementById("monthRangeInputs")?.classList.toggle("hidden", mode !== "month");
 }
 
 document.getElementById("exportForm")?.addEventListener("submit", function (e) {
   e.preventDefault();
-  try {
-    const mode = getSelectedExportMode();
-    exportExcelReport({
-      mode,
-      periodMode: mode === "all" ? "all_time" : exportPeriodMode,
-      startDate: document.getElementById("expStartDate").value,
-      endDate: document.getElementById("expEndDate").value,
-      startMonth: document.getElementById("expStartMonth").value,
-      endMonth: document.getElementById("expEndMonth").value
-    });
+  const mode = getSelectedExportMode();
+
+  const options = {
+    mode,
+    periodMode: activePeriodMode,
+    startDate: document.getElementById("expStartDate")?.value || "",
+    endDate: document.getElementById("expEndDate")?.value || "",
+    startMonth: document.getElementById("expStartMonth")?.value || "",
+    endMonth: document.getElementById("expEndMonth")?.value || ""
+  };
+
+  const success = exportExcelReport(options);
+  if (success) {
     closeExportModal();
-  } catch (err) {
-    showToast(err.message);
   }
 });
 
-function exportExcelReport(options = { mode: "all", periodMode: "all_time" }) {
-  const accountTitle = currentAccount?.accountName || "Buku Kas";
-  const accountEmail = currentAccount?.email || "-";
-  const printDate = new Date().toLocaleDateString("id-ID");
+function buildFilteredExportList(options) {
+  const { mode, periodMode, startDate, endDate, startMonth, endMonth } = options;
 
-  const sortedAll = [...transactions].sort((a, b) => {
-    const dA = String(a.tx_date || "");
-    const dB = String(b.tx_date || "");
-    if (dA !== dB) return dA.localeCompare(dB);
+  let list = [...transactions];
+  let reportTitle = "LAPORAN BUKU KAS — SEMUA TRANSAKSI";
+  let periodText = "Semua Periode";
+  let fileTag = "Semua_Transaksi";
+
+  if (mode === "in") {
+    list = list.filter((t) => t.type === "in");
+    reportTitle = "LAPORAN BUKU KAS — HANYA UANG MASUK";
+    fileTag = "Uang_Masuk";
+  } else if (mode === "out") {
+    list = list.filter((t) => t.type === "out");
+    reportTitle = "LAPORAN BUKU KAS — HANYA UANG KELUAR";
+    fileTag = "Uang_Keluar";
+  } else if (mode === "range") {
+    reportTitle = "LAPORAN REKAP BUKU KAS PER PERIODE";
+
+    if (periodMode === "day") {
+      if (!startDate || !endDate) {
+        showToast("Pilih tanggal mulai dan tanggal akhir terlebih dahulu.");
+        return null;
+      }
+      if (startDate > endDate) {
+        showToast("Tanggal mulai tidak boleh lebih besar dari tanggal akhir.");
+        return null;
+      }
+      list = list.filter((t) => {
+        const d = String(t.tx_date || "").slice(0, 10);
+        return d >= startDate && d <= endDate;
+      });
+      periodText = `Periode Harian: ${formatShortDate(startDate)} s.d. ${formatShortDate(endDate)}`;
+      fileTag = `Rekap_${startDate}_sd_${endDate}`;
+    } else if (periodMode === "month") {
+      if (!startMonth || !endMonth) {
+        showToast("Pilih bulan mulai dan bulan akhir terlebih dahulu.");
+        return null;
+      }
+      if (startMonth > endMonth) {
+        showToast("Bulan mulai tidak boleh lebih besar dari bulan akhir.");
+        return null;
+      }
+      list = list.filter((t) => {
+        const ym = String(t.tx_date || "").slice(0, 7);
+        return ym >= startMonth && ym <= endMonth;
+      });
+      periodText = `Periode Bulanan: ${formatMonthOptionLabel(startMonth)} s.d. ${formatMonthOptionLabel(endMonth)}`;
+      fileTag = `Rekap_Bulan_${startMonth}_sd_${endMonth}`;
+    } else {
+      periodText = "Periode: Semua Waktu";
+      fileTag = "Rekap_Semua_Periode";
+    }
+  }
+
+  return { list, reportTitle, periodText, fileTag };
+}
+
+function getExcelCellStyles() {
+  const thinBorder = {
+    top: { style: "thin", color: { rgb: "CBD5E1" } },
+    bottom: { style: "thin", color: { rgb: "CBD5E1" } },
+    left: { style: "thin", color: { rgb: "CBD5E1" } },
+    right: { style: "thin", color: { rgb: "CBD5E1" } }
+  };
+
+  return {
+    title: {
+      font: { name: "Calibri", sz: 14, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "0F172A" } },
+      alignment: { horizontal: "left", vertical: "center" }
+    },
+    metaLabel: {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "334155" } },
+      fill: { fgColor: { rgb: "F1F5F9" } },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: thinBorder
+    },
+    metaValue: {
+      font: { name: "Calibri", sz: 10, color: { rgb: "0F172A" } },
+      fill: { fgColor: { rgb: "FFFFFF" } },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: thinBorder
+    },
+    tableHeader: {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "1E293B" } },
+      alignment: { horizontal: "center", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    monthBanner: {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "1E3A8A" } },
+      fill: { fgColor: { rgb: "DBEAFE" } },
+      alignment: { horizontal: "left", vertical: "center" },
+      border: thinBorder
+    },
+    textCenter: {
+      font: { name: "Calibri", sz: 10, color: { rgb: "0F172A" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: thinBorder
+    },
+    textLeft: {
+      font: { name: "Calibri", sz: 10, color: { rgb: "0F172A" } },
+      alignment: { horizontal: "left", vertical: "center", wrapText: true },
+      border: thinBorder
+    },
+    typeIn: {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "15803D" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: thinBorder
+    },
+    typeOut: {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "B91C1C" } },
+      alignment: { horizontal: "center", vertical: "center" },
+      border: thinBorder
+    },
+    moneyIn: {
+      font: { name: "Calibri", sz: 10, color: { rgb: "15803D" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      numFmt: '"Rp "#,##0',
+      border: thinBorder
+    },
+    moneyOut: {
+      font: { name: "Calibri", sz: 10, color: { rgb: "B91C1C" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      numFmt: '"Rp "#,##0',
+      border: thinBorder
+    },
+    moneyBalance: {
+      font: { name: "Calibri", sz: 10, bold: true, color: { rgb: "0F172A" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      numFmt: '"Rp "#,##0;-"Rp "#,##0;"Rp "0',
+      border: thinBorder
+    },
+    totalLabel: {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "0F172A" } },
+      fill: { fgColor: { rgb: "E2E8F0" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      border: thinBorder
+    },
+    totalMoneyIn: {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "15803D" } },
+      fill: { fgColor: { rgb: "DCFCE7" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      numFmt: '"Rp "#,##0',
+      border: thinBorder
+    },
+    totalMoneyOut: {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "B91C1C" } },
+      fill: { fgColor: { rgb: "FEE2E2" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      numFmt: '"Rp "#,##0',
+      border: thinBorder
+    },
+    totalBalance: {
+      font: { name: "Calibri", sz: 11, bold: true, color: { rgb: "FFFFFF" } },
+      fill: { fgColor: { rgb: "0F172A" } },
+      alignment: { horizontal: "right", vertical: "center" },
+      numFmt: '"Rp "#,##0;-"Rp "#,##0;"Rp "0',
+      border: thinBorder
+    }
+  };
+}
+
+function exportExcelReport(options) {
+  if (!currentAccount) return false;
+
+  const built = buildFilteredExportList(options);
+  if (!built) return false;
+
+  const { list, reportTitle, periodText, fileTag } = built;
+
+  if (!list.length) {
+    showToast("Tidak ada transaksi pada filter/periode yang dipilih.");
+    return false;
+  }
+
+  if (typeof XLSX === "undefined") {
+    showToast("Library Excel belum termuat. Periksa koneksi internet lalu coba lagi.");
+    return false;
+  }
+
+  const styles = getExcelCellStyles();
+  const sorted = [...list].sort((a, b) => {
+    const cmpDate = String(a.tx_date || "").localeCompare(String(b.tx_date || ""));
+    if (cmpDate !== 0) return cmpDate;
     return String(a.created_at || "").localeCompare(String(b.created_at || ""));
   });
 
-  let filtered = filterTransactionsByPeriod(
-    sortedAll,
-    options.periodMode,
-    options.startDate,
-    options.endDate,
-    options.startMonth,
-    options.endMonth
-  );
+  const wsData = [];
+  const merges = [];
+  const rowTypes = [];
 
-  if (options.mode === "in") {
-    filtered = filtered.filter((t) => t.type === "in");
-  } else if (options.mode === "out") {
-    filtered = filtered.filter((t) => t.type === "out");
-  }
+  // Baris 0: Judul Utama
+  wsData.push([reportTitle, "", "", "", "", "", "", ""]);
+  merges.push({ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } });
+  rowTypes.push("title");
 
-  let periodeLabel = "Semua Waktu";
-  if (options.periodMode === "day") {
-    const [minD, maxD] =
-      options.startDate <= options.endDate
-        ? [options.startDate, options.endDate]
-        : [options.endDate, options.startDate];
-    periodeLabel = minD === maxD ? `Tanggal ${minD}` : `${minD} s/d ${maxD}`;
-  } else if (options.periodMode === "month") {
-    const [minM, maxM] =
-      options.startMonth <= options.endMonth
-        ? [options.startMonth, options.endMonth]
-        : [options.endMonth, options.startMonth];
-    periodeLabel = minM === maxM ? `Bulan ${minM}` : `Bulan ${minM} s/d ${maxM}`;
-  }
+  // Baris 1-3: Informasi Akun & Periode
+  const printedAt = new Date().toLocaleString("id-ID");
+  wsData.push(["Akun / Instansi", currentAccount.accountName || "-", "", "", "Periode", periodText, "", ""]);
+  merges.push({ s: { r: 1, c: 1 }, e: { r: 1, c: 3 } });
+  merges.push({ s: { r: 1, c: 5 }, e: { r: 1, c: 7 } });
+  rowTypes.push("meta");
 
-  let jenisLabel = "Semua Transaksi";
-  if (options.mode === "in") jenisLabel = "Total Uang Masuk";
-  else if (options.mode === "out") jenisLabel = "Total Uang Keluar";
+  wsData.push(["Email Akun", currentAccount.email || "-", "", "", "Dicetak Pada", printedAt, "", ""]);
+  merges.push({ s: { r: 2, c: 1 }, e: { r: 2, c: 3 } });
+  merges.push({ s: { r: 2, c: 5 }, e: { r: 2, c: 7 } });
+  rowTypes.push("meta");
 
-  let totalIn = 0;
-  let totalOut = 0;
-  filtered.forEach((t) => {
-    const amt = Number(t.amount) || 0;
-    if (t.type === "in") totalIn += amt;
-    else if (t.type === "out") totalOut += amt;
-  });
-  const finalBalance = totalIn - totalOut;
+  wsData.push(["Jumlah Transaksi", `${sorted.length} transaksi`, "", "", "Mode Laporan", options.mode.toUpperCase(), "", ""]);
+  merges.push({ s: { r: 3, c: 1 }, e: { r: 3, c: 3 } });
+  merges.push({ s: { r: 3, c: 5 }, e: { r: 3, c: 7 } });
+  rowTypes.push("meta");
 
-  const sheetRows = [
-    ["", "", `LAPORAN ${accountTitle}`, "", "", "", "", ""],
-    ["", "", "", "", "", "", "", ""],
-    ["", "Nama Buku Kas", "", accountTitle, "", "", "", ""],
-    ["", "Email Akun", "", accountEmail, "", "", "", ""],
-    ["", "Tanggal Cetak", "", printDate, "", "", "", ""],
-    ["", "Jenis / Periode", "", `${jenisLabel} (${periodeLabel})`, "", "", "", ""],
-    ["", "RINGKASAN SALDO", "", "", "Nominal (Rp)", "", "", ""],
-    ["", "Total Uang Masuk", "", "", totalIn, "", "", ""],
-    ["", "Total Uang Keluar", "", "", totalOut, "", "", ""],
-    ["", "Sisa Saldo Akhir", "", "", finalBalance, "", "", ""],
-    ["", "", "", "", "", "", "", ""],
-    [
-      "", "No", "Tanggal", "Uraian / Keterangan",
-      "Kategori", "Uang Masuk (Rp)", "Uang Keluar (Rp)", "Saldo Berjalan (Rp)"
-    ]
-  ];
+  // Baris 4: Spasi
+  wsData.push(["", "", "", "", "", "", "", ""]);
+  rowTypes.push("spacer");
+
+  // Baris 5: Header Tabel
+  wsData.push([
+    "No",
+    "Tanggal",
+    "Jenis",
+    "Kategori",
+    "Keterangan Transaksi",
+    "Uang Masuk (Rp)",
+    "Uang Keluar (Rp)",
+    "Saldo Berjalan (Rp)"
+  ]);
+  rowTypes.push("header");
 
   let runningBalance = 0;
-  if (filtered.length === 0) {
-    sheetRows.push(["", 1, "-", "Tidak ada transaksi pada pilihan ini", "-", 0, 0, 0]);
-  } else {
-    filtered.forEach((t, idx) => {
-      const amt = Number(t.amount) || 0;
-      const masuk = t.type === "in" ? amt : 0;
-      const keluar = t.type === "out" ? amt : 0;
-      runningBalance += masuk - keluar;
+  let totalIn = 0;
+  let totalOut = 0;
+  let lastMonthKey = "";
+  let rowIndex = wsData.length;
 
-      sheetRows.push([
-        "",
-        idx + 1,
-        t.tx_date || "-",
-        t.description || "",
-        t.category || "-",
-        masuk,
-        keluar,
-        runningBalance
-      ]);
-    });
-  }
-
-  sheetRows.push(["", "", "", "Total", "", totalIn, totalOut, finalBalance]);
-
-  const safeAccountSlug =
-    accountTitle.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "buku_kas";
-  const fileName = `Laporan_${safeAccountSlug}_${options.mode}_${options.periodMode}.xlsx`;
-  const rpFormat = '"Rp "#,##0;-"Rp "#,##0;"Rp "0"';
-
-  if (typeof XLSX !== "undefined" && XLSX.utils && typeof XLSX.writeFile === "function") {
-    const ws = XLSX.utils.aoa_to_sheet(sheetRows);
-    ws["!merges"] = [
-      { s: { r: 0, c: 2 }, e: { r: 0, c: 7 } },
-      { s: { r: 2, c: 1 }, e: { r: 2, c: 2 } },
-      { s: { r: 2, c: 3 }, e: { r: 2, c: 4 } },
-      { s: { r: 3, c: 1 }, e: { r: 3, c: 2 } },
-      { s: { r: 3, c: 3 }, e: { r: 3, c: 4 } },
-      { s: { r: 4, c: 1 }, e: { r: 4, c: 2 } },
-      { s: { r: 4, c: 3 }, e: { r: 4, c: 4 } },
-      { s: { r: 5, c: 1 }, e: { r: 5, c: 2 } },
-      { s: { r: 5, c: 3 }, e: { r: 5, c: 4 } },
-      { s: { r: 6, c: 1 }, e: { r: 6, c: 3 } },
-      { s: { r: 7, c: 1 }, e: { r: 7, c: 3 } },
-      { s: { r: 8, c: 1 }, e: { r: 8, c: 3 } },
-      { s: { r: 9, c: 1 }, e: { r: 9, c: 3 } }
-    ];
-
-    ws["!cols"] = [
-      { wch: 4 }, { wch: 7 }, { wch: 15 }, { wch: 34 },
-      { wch: 16 }, { wch: 19 }, { wch: 19 }, { wch: 21 }
-    ];
-
-    ["E8", "E9", "E10"].forEach((ref) => {
-      if (ws[ref]) {
-        ws[ref].t = "n";
-        ws[ref].z = rpFormat;
-      }
-    });
-
-    for (let r = 12; r < sheetRows.length; r++) {
-      [5, 6, 7].forEach((c) => {
-        const ref = XLSX.utils.encode_cell({ r, c });
-        if (ws[ref]) {
-          ws[ref].t = "n";
-          ws[ref].z = rpFormat;
-        }
-      });
+  sorted.forEach((tx, idx) => {
+    const monthKey = getMonthGroupKey(tx.tx_date);
+    if (monthKey !== lastMonthKey) {
+      lastMonthKey = monthKey;
+      wsData.push([formatMonthHeading(tx.tx_date), "", "", "", "", "", "", ""]);
+      merges.push({ s: { r: rowIndex, c: 0 }, e: { r: rowIndex, c: 7 } });
+      rowTypes.push("month_banner");
+      rowIndex += 1;
     }
 
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Laporan");
-    XLSX.writeFile(wb, fileName);
-    showToast("File Excel (.xlsx) berhasil diunduh.");
-    return;
+    const amt = Number(tx.amount) || 0;
+    const isIn = tx.type === "in";
+    const inVal = isIn ? amt : 0;
+    const outVal = !isIn ? amt : 0;
+
+    if (isIn) totalIn += amt;
+    else totalOut += amt;
+    runningBalance += inVal - outVal;
+
+    wsData.push([
+      idx + 1,
+      formatShortDate(tx.tx_date),
+      isIn ? "Masuk" : "Keluar",
+      tx.category || "-",
+      tx.description || "-",
+      inVal,
+      outVal,
+      runningBalance
+    ]);
+    rowTypes.push(isIn ? "tx_in" : "tx_out");
+    rowIndex += 1;
+  });
+
+  // Baris Total Akhir
+  wsData.push([
+    "TOTAL KESELURUHAN",
+    "",
+    "",
+    "",
+    "",
+    totalIn,
+    totalOut,
+    runningBalance
+  ]);
+  merges.push({ s: { r: rowIndex, c: 0 }, e: { r: rowIndex, c: 4 } });
+  rowTypes.push("total");
+
+  const ws = XLSX.utils.aoa_to_sheet(wsData);
+  ws["!merges"] = merges;
+
+  // Atur lebar kolom agar rapi dan tidak terpotong
+  ws["!cols"] = [
+    { wch: 6 },  // No
+    { wch: 13 }, // Tanggal
+    { wch: 11 }, // Jenis
+    { wch: 18 }, // Kategori
+    { wch: 42 }, // Keterangan
+    { wch: 19 }, // Uang Masuk
+    { wch: 19 }, // Uang Keluar
+    { wch: 21 }  // Saldo Berjalan
+  ];
+
+  // Atur tinggi baris
+  ws["!rows"] = rowTypes.map((type) => {
+    if (type === "title") return { hpt: 28 };
+    if (type === "header") return { hpt: 24 };
+    if (type === "month_banner") return { hpt: 21 };
+    if (type === "total") return { hpt: 24 };
+    if (type === "spacer") return { hpt: 10 };
+    return { hpt: 20 };
+  });
+
+  // Terapkan style ke setiap sel
+  for (let r = 0; r < wsData.length; r += 1) {
+    const rType = rowTypes[r];
+    if (rType === "spacer") continue;
+
+    for (let c = 0; c < 8; c += 1) {
+      const cellRef = XLSX.utils.encode_cell({ r, c });
+      if (!ws[cellRef]) ws[cellRef] = { t: "s", v: "" };
+
+      if (rType === "title") {
+        ws[cellRef].s = styles.title;
+      } else if (rType === "meta") {
+        ws[cellRef].s = c === 0 || c === 4 ? styles.metaLabel : styles.metaValue;
+      } else if (rType === "header") {
+        ws[cellRef].s = styles.tableHeader;
+      } else if (rType === "month_banner") {
+        ws[cellRef].s = styles.monthBanner;
+      } else if (rType === "tx_in" || rType === "tx_out") {
+        const zebraFill = r % 2 === 1 ? { fgColor: { rgb: "F8FAFC" } } : { fgColor: { rgb: "FFFFFF" } };
+        let baseStyle = styles.textLeft;
+        if (c === 0 || c === 1) baseStyle = styles.textCenter;
+        else if (c === 2) baseStyle = rType === "tx_in" ? styles.typeIn : styles.typeOut;
+        else if (c === 5) baseStyle = styles.moneyIn;
+        else if (c === 6) baseStyle = styles.moneyOut;
+        else if (c === 7) baseStyle = styles.moneyBalance;
+
+        ws[cellRef].s = { ...baseStyle, fill: zebraFill };
+      } else if (rType === "total") {
+        if (c <= 4) ws[cellRef].s = styles.totalLabel;
+        else if (c === 5) ws[cellRef].s = styles.totalMoneyIn;
+        else if (c === 6) ws[cellRef].s = styles.totalMoneyOut;
+        else if (c === 7) ws[cellRef].s = styles.totalBalance;
+      }
+    }
   }
 
-  const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const csvFallback = "\uFEFF" + sheetRows.map((r) => r.map(esc).join(",")).join("\r\n");
-  const blob = new Blob([csvFallback], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName.replace(/\.xlsx$/i, ".csv");
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast("Pustaka Excel offline, file CSV diunduh sebagai cadangan.");
-}
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Laporan Kas");
 
-function exportJSON() {
-  document.getElementById("accountDropdown")?.classList.add("hidden");
-  const payload = JSON.stringify(
-    {
-      account: currentAccount,
-      exportedAt: new Date().toISOString(),
-      transactions,
-      pendingQueue: syncQueue,
-      waTemplates
-    },
-    null,
-    2
-  );
-  const blob = new Blob([payload], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `${currentAccount?.accountName || "buku_kas"}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  const safeAccount = (currentAccount.accountName || "Bendahara").replace(/[^a-zA-Z0-9_-]/g, "_");
+  const filename = `Laporan_Kas_${safeAccount}_${fileTag}_${getTodayIsoDate()}.xlsx`;
+  XLSX.writeFile(wb, filename);
+  showToast("File Excel (.xlsx) rapi berhasil diunduh.");
+  return true;
 }
