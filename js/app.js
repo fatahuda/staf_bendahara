@@ -1,4 +1,4 @@
-const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzJOD92AyDHOGantvOEs_IDpk_8XBGXDJiEH7QKldGJ5E-8QgeoHpt7J-R8hQ2UnlgG/exec";
+const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzyhU9WfvTpn4mmqaR-2d_fEzrmBvttPQsDUgSR9xDHYDZG3REz_zigRDReV1u-dhbo/exec";
 
 const GAS_URL_STORAGE = "kas_gas_webapp_url_v3";
 const SESSION_KEY = "kas_app_session_v3";
@@ -23,7 +23,7 @@ let activeMonthFilter = "all";
 let activeStartDateFilter = "";
 let activeEndDateFilter = "";
 let activeTempFilter = "open";
-let mobileTempCategory = "all";
+let mobileTempCategory = "open";
 let mobileInlineFilter = "all";
 let autoSyncTimer = null;
 let isFlushingQueue = false;
@@ -826,6 +826,10 @@ function closeMobileHistoryOverlay() {
 }
 
 function openMobileTempOverlay() {
+  mobileTempCategory = "open";
+  document.getElementById("mobileTempTabOpen")?.classList.add("active");
+  document.getElementById("mobileTempTabAll")?.classList.remove("active");
+  document.getElementById("mobileTempTabSettled")?.classList.remove("active");
   document.getElementById("mobileTempHistoryOverlay")?.classList.remove("hidden");
   renderMobileTempOverlay();
 }
@@ -844,9 +848,9 @@ function setMobileTempCategory(cat) {
 }
 
 function resetMobileTempFilters() {
-  mobileTempCategory = "all";
-  document.getElementById("mobileTempTabAll")?.classList.add("active");
-  document.getElementById("mobileTempTabOpen")?.classList.remove("active");
+  mobileTempCategory = "open";
+  document.getElementById("mobileTempTabOpen")?.classList.add("active");
+  document.getElementById("mobileTempTabAll")?.classList.remove("active");
   document.getElementById("mobileTempTabSettled")?.classList.remove("active");
 
   const qEl = document.getElementById("mobileTempSearchInput");
@@ -914,7 +918,7 @@ function renderMobileTempOverlay() {
   const startDate = String(document.getElementById("mobileTempStartDate")?.value || "").trim();
   const endDate = String(document.getElementById("mobileTempEndDate")?.value || "").trim();
 
-  const hasFilter = mobileTempCategory !== "all" || Boolean(q) || Boolean(startDate) || Boolean(endDate);
+  const hasFilter = mobileTempCategory !== "open" || Boolean(q) || Boolean(startDate) || Boolean(endDate);
   resetBtn?.classList.toggle("hidden", !hasFilter);
 
   const filtered = tempExpenses.filter((item) => {
