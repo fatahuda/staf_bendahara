@@ -73,10 +73,17 @@ function formatRupiah(num) {
 }
 
 function formatShortDate(dateStr) {
-  const raw = String(dateStr || "").trim();
+  const raw = String(dateStr || "").trim().slice(0, 10);
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return raw || "-";
   return `${match[3]}.${match[2]}.${match[1].slice(-2)}`;
+}
+
+function formatDisplayDate(dateStr) {
+  const raw = String(dateStr || "").trim().slice(0, 10);
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return raw || "-";
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 function formatMonthHeading(dateStr) {
@@ -257,7 +264,7 @@ function updateDuplicateWarningUI() {
   const itemsHtml = matches
     .map((m) => {
       const catText = m.category ? ` • ${escapeHtml(m.category)}` : "";
-      return `<li>${escapeHtml(m.description || "-")} (${formatRupiah(m.amount)}, ${escapeHtml(m.tx_date || "-")}${catText})</li>`;
+      return `<li>${escapeHtml(m.description || "-")} (${formatRupiah(m.amount)}, ${escapeHtml(formatDisplayDate(m.tx_date))}${catText})</li>`;
     })
     .join("");
 
@@ -840,16 +847,16 @@ function buildTempItemCardHtml(item) {
   const isOpen = item.status === "open";
   let statusLabel = "Belum Lunas";
   let statusClass = "open";
-  let statusDetail = `Dicatat: ${item.initial_date || "-"}`;
+  let statusDetail = `Dicatat: ${formatDisplayDate(item.initial_date)}`;
 
   if (item.status === "direct_paid") {
     statusLabel = "Lunas Langsung";
     statusClass = "direct_paid";
-    statusDetail = `Dicatat: ${item.initial_date || "-"} • Lunas: ${item.settled_date || "-"}`;
+    statusDetail = `Dicatat: ${formatDisplayDate(item.initial_date)} • Lunas: ${formatDisplayDate(item.settled_date)}`;
   } else if (item.status === "moved_out") {
     statusLabel = "Pindah ke Keluar Utama";
     statusClass = "moved_out";
-    statusDetail = `Dicatat: ${item.initial_date || "-"} • Tgl Keluar: ${item.settled_date || "-"}`;
+    statusDetail = `Dicatat: ${formatDisplayDate(item.initial_date)} • Tgl Keluar: ${formatDisplayDate(item.settled_date)}`;
   }
 
   const catText = item.category ? ` • ${item.category}` : "";
@@ -904,7 +911,7 @@ function renderMobileTempOverlay() {
     if (endDate && itemDate && itemDate > endDate) return false;
 
     if (q) {
-      const hay = [item.description || "", item.category || "", item.initial_date || "", item.settled_date || ""]
+      const hay = [item.description || "", item.category || "", item.initial_date || "", formatDisplayDate(item.initial_date), item.settled_date || "", formatDisplayDate(item.settled_date)]
         .join(" ")
         .toLowerCase();
       if (!hay.includes(q)) return false;
@@ -1245,7 +1252,7 @@ function openSettleTempModal(id) {
   document.getElementById("settleTempId").value = target.id;
   document.getElementById("settleTempInfo").innerHTML = `
     <div><strong>${escapeHtml(target.description)}</strong></div>
-    <div>Nominal: <strong>${formatRupiah(target.amount)}</strong> • Dicatat awal: <strong>${escapeHtml(target.initial_date || "-")}</strong></div>
+    <div>Nominal: <strong>${formatRupiah(target.amount)}</strong> • Dicatat awal: <strong>${escapeHtml(formatDisplayDate(target.initial_date))}</strong></div>
   `;
 
   const modeDirectRadio = document.querySelector('input[name="settleMode"][value="direct_paid"]');
@@ -1272,7 +1279,7 @@ function onSettleModeChange() {
     const fallbackInitDate = target?.initial_date || getTodayIsoDate();
     if (labelEl) labelEl.textContent = "Tanggal Transaksi Uang Keluar (Opsional)";
     if (hintEl) {
-      hintEl.textContent = `Jika tidak diatur/dikosongkan, otomatis memakai tanggal pencatatan awal (${fallbackInitDate}).`;
+      hintEl.textContent = `Jika tidak diatur/dikosongkan, otomatis memakai tanggal pencatatan awal (${formatDisplayDate(fallbackInitDate)}).`;
     }
     if (btnEl) {
       btnEl.textContent = "Lunasi & Pindahkan ke Keluar Utama";
@@ -1397,7 +1404,7 @@ function renderTempExpenses() {
     let visibleItems = activeTempFilter === "all" ? tempExpenses : openItems;
     if (qDesktop) {
       visibleItems = visibleItems.filter((item) => {
-        const hay = [item.description || "", item.category || "", item.initial_date || ""]
+        const hay = [item.description || "", item.category || "", item.initial_date || "", formatDisplayDate(item.initial_date)]
           .join(" ")
           .toLowerCase();
         return hay.includes(qDesktop);
@@ -1698,6 +1705,7 @@ function renderTransactions() {
         t.description || "",
         t.category || "",
         t.tx_date || "",
+        formatDisplayDate(t.tx_date),
         formatShortDate(t.tx_date),
         String(t.amount || "")
       ]
@@ -1725,7 +1733,7 @@ function renderTransactions() {
     .map((t) => {
       const isIn = t.type === "in";
       const sign = isIn ? "+" : "−";
-      const metaParts = [t.tx_date || "-"];
+      const metaParts = [formatDisplayDate(t.tx_date)];
       if (t.category) metaParts.push(t.category);
 
       return `
