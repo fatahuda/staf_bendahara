@@ -4,12 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#1d3566" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Staf Bendahara" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>Staf Bendahara — Buku Kas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -564,3 +565,28 @@
             <option value="in">Hanya Uang Masuk</option>
             <option value="out">Hanya Uang Keluar</option>
             <option value="range">Rekap Rentang Periode</option>
+          </select>
+        </div>
+        <div class="wa-period-row">
+          <div class="form-group">
+            <label for="exportStartDate">Dari Tanggal</label>
+            <input type="date" id="exportStartDate" />
+          </div>
+          <div class="form-group">
+            <label for="exportEndDate">Sampai Tanggal</label>
+            <input type="date" id="exportEndDate" />
+          </div>
+        </div>
+        <button type="submit" class="modal-submit" style="background:#1d3566;">Unduh Excel (.xlsx)</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFIKASI ==================== -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./js/wa-report.js"></script>
+  <script src="./js/export-excel.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
