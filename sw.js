@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'staf-bendahara-v11';
+const CACHE_VERSION = 'staf-bendahara-v12';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
@@ -7,7 +7,6 @@ const APP_SHELL_ASSETS = [
   './index.html',
   './style.css',
   './manifest.json',
-  './icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './js/app.js',
