@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#090d16" />
+  <meta name="theme-color" content="#1d3566" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Staf Bendahara" />
@@ -13,7 +13,7 @@
   <title>Staf Bendahara — Buku Kas</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
 <body>
@@ -78,7 +78,7 @@
         <div class="temp-expense-card desktop-temp-card">
           <div class="temp-card-header">
             <div>
-              <div class="temp-card-label">Catatan Sementara (Keluar)</div>
+              <div class="temp-card-label">Catatan Uang Keluar Sementara</div>
               <div class="temp-card-amount" id="tempTotalDisplayDesktop">Rp 0</div>
             </div>
             <div class="temp-header-actions">
@@ -103,20 +103,17 @@
       <!-- KOLOM 2 (TENGAH DESKTOP / UTAMA HP): DASHBOARD UTAMA -->
       <div class="dashboard-left-column">
         <header class="app-header-card">
-          <h1 id="accountHeaderTitle">Staf Bendahara</h1>
-        </header>
-
-        <section class="balance-card">
-          <div class="balance-info">
-            <div class="label">Sisa Saldo Kas</div>
-            <div class="amount" id="balanceDisplay">Rp 0</div>
+          <div class="brand-identity">
+            <div class="brand-emblem">◈</div>
+            <h1 id="accountHeaderTitle">Staf Bendahara</h1>
           </div>
 
-          <div class="balance-actions">
+          <div class="header-controls">
             <span id="queueStatusBadge" class="queue-badge hidden" title="Antrean transaksi menunggu koneksi">0 antrean</span>
             <button type="button" class="btn-refresh" id="btnSyncNow" onclick="handleManualRefresh()" title="Sinkronkan dengan Google Sheets">
               <span>↻</span>
-              <span>Refresh</span>
+              <span>Sinkronkan</span>
+              <span class="sync-chip-status">Sheets</span>
             </button>
 
             <div class="menu-wrapper">
@@ -133,16 +130,30 @@
               </div>
             </div>
           </div>
-        </section>
+        </header>
 
-        <section class="summary-grid">
-          <div class="summary-card in">
-            <div class="label">Total Uang Masuk</div>
-            <div class="amount" id="totalInDisplay">Rp 0</div>
+        <section class="hero-balance-card">
+          <div class="balance-info">
+            <div class="label">Sisa Saldo Kas</div>
+            <div class="amount" id="balanceDisplay">Rp 0</div>
+            <div class="balance-sub-meta">Buku kas aktif tersinkronisasi</div>
           </div>
-          <div class="summary-card out">
-            <div class="label">Total Uang Keluar</div>
-            <div class="amount" id="totalOutDisplay">Rp 0</div>
+
+          <div class="summary-grid">
+            <div class="summary-card in">
+              <div class="summary-icon">↗</div>
+              <div class="summary-text">
+                <div class="label">Total Uang Masuk</div>
+                <div class="amount" id="totalInDisplay">Rp 0</div>
+              </div>
+            </div>
+            <div class="summary-card out">
+              <div class="summary-icon">↘</div>
+              <div class="summary-text">
+                <div class="label">Total Uang Keluar</div>
+                <div class="amount" id="totalOutDisplay">Rp 0</div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -154,11 +165,11 @@
         <section class="wa-action-grid">
           <button type="button" class="btn-wa-report in" onclick="openWaModal('in')">
             <span class="wa-icon">💬</span>
-            <span>Kirim Rekap Masuk (WA)</span>
+            <span>Rekap Masuk (WA)</span>
           </button>
           <button type="button" class="btn-wa-report out" onclick="openWaModal('out')">
             <span class="wa-icon">💬</span>
-            <span>Kirim Rekap Keluar (WA)</span>
+            <span>Rekap Keluar (WA)</span>
           </button>
         </section>
 
@@ -175,7 +186,7 @@
           <section class="mobile-temp-summary-card">
             <div class="mobile-temp-top">
               <div>
-                <div class="temp-card-label">Catatan Sementara (Keluar)</div>
+                <div class="temp-card-label">Catatan Uang Keluar Sementara</div>
                 <div class="temp-card-amount" id="tempTotalDisplayMobile">Rp 0</div>
                 <div class="mobile-temp-sub" id="tempActiveCountBadgeMobile">0 belum lunas</div>
               </div>
@@ -201,8 +212,8 @@
 
             <div class="filter-tabs">
               <button type="button" class="filter-tab active" id="tabAll" onclick="setFilter('all')">Semua</button>
-              <button type="button" class="filter-tab" id="tabIn" onclick="setFilter('in')">Transaksi Masuk</button>
-              <button type="button" class="filter-tab" id="tabOut" onclick="setFilter('out')">Transaksi Keluar</button>
+              <button type="button" class="filter-tab" id="tabIn" onclick="setFilter('in')">Uang Masuk</button>
+              <button type="button" class="filter-tab" id="tabOut" onclick="setFilter('out')">Uang Keluar</button>
             </div>
           </div>
 
@@ -480,7 +491,7 @@
   <div id="sheetConfigModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" style="color:#090d16;">Koneksi Google Sheets</div>
+        <div class="modal-title" style="color:#0f172a;">Koneksi Google Sheets</div>
         <button type="button" class="btn-close-modal" onclick="closeSheetConfigModal()">✕</button>
       </div>
       <form id="sheetConfigForm" class="modal-form">
@@ -491,7 +502,7 @@
           <label for="gasUrlInput">URL Web App Google Apps Script</label>
           <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/...../exec" />
         </div>
-        <button type="submit" class="modal-submit" style="background:#090d16;">Simpan &amp; Uji Koneksi</button>
+        <button type="submit" class="modal-submit" style="background:#1d3566;">Simpan &amp; Uji Koneksi</button>
       </form>
     </div>
   </div>
@@ -500,7 +511,7 @@
   <div id="exportModal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="modal-header">
-        <div class="modal-title" style="color:#090d16;">Export Laporan (.xlsx)</div>
+        <div class="modal-title" style="color:#0f172a;">Export Laporan (.xlsx)</div>
         <button type="button" class="btn-close-modal" onclick="closeExportModal()">✕</button>
       </div>
       <form id="exportForm" class="modal-form">
@@ -551,7 +562,7 @@
           </div>
         </div>
 
-        <button type="submit" class="modal-submit" style="background:#090d16;">Unduh Laporan Excel</button>
+        <button type="submit" class="modal-submit" style="background:#1d3566;">Unduh Laporan Excel</button>
       </form>
     </div>
   </div>
