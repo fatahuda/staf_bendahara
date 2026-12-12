@@ -24,6 +24,7 @@ let activeStartDateFilter = "";
 let activeEndDateFilter = "";
 let activeTempFilter = "open";
 let mobileTempCategory = "all";
+let mobileInlineFilter = "all";
 let autoSyncTimer = null;
 let isFlushingQueue = false;
 let acknowledgedDuplicateKey = "";
@@ -804,11 +805,24 @@ function openMobileHistoryOverlay() {
   renderTransactions();
 }
 
+function setMobileNavActive(target) {
+  document.querySelectorAll(".mobile-nav-item").forEach((el) => el.classList.remove("active"));
+  const activeMap = {
+    home: "mobNavHome",
+    history: "mobNavHistory",
+    temp: "mobNavTemp",
+    export: "mobNavExport",
+    sheet: "mobNavSheet"
+  };
+  document.getElementById(activeMap[target])?.classList.add("active");
+}
+
 function closeMobileHistoryOverlay() {
   const rightCol = document.querySelector(".dashboard-right-column");
   const closeBtn = document.getElementById("btnMobileCloseHistory");
   if (rightCol) rightCol.classList.remove("mobile-overlay-open");
   if (closeBtn) closeBtn.classList.add("hidden");
+  setMobileNavActive("home");
 }
 
 function openMobileTempOverlay() {
@@ -818,6 +832,7 @@ function openMobileTempOverlay() {
 
 function closeMobileTempOverlay() {
   document.getElementById("mobileTempHistoryOverlay")?.classList.add("hidden");
+  setMobileNavActive("home");
 }
 
 function setMobileTempCategory(cat) {
@@ -1378,18 +1393,148 @@ async function deleteTempTx(id) {
   if (getSheetUrl() && currentAccount?.mode === "sheet") await flushSyncQueue(false);
 }
 
+function setMobileInlineFilter(mode) {
+  mobileInlineFilter = mode;
+  document.getElementById("mobInlineTabAll")?.classList.toggle("active", mode === "all");
+  document.getElementById("mobInlineTabIn")?.classList.toggle("active", mode === "in");
+  document.getElementById("mobInlineTabOut")?.classList.toggle("active", mode === "out");
+  document.getElementById("mobInlineTabTemp")?.classList.toggle("active", mode === "temp");
+  renderMobileInlineFeed();
+}
+
+function handleMobileNav(target) {
+  setMobileNavActive(target);
+  if (target === "home") {
+    closeMobileHistoryOverlay();
+    closeMobileTempOverlay();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (target === "history") {
+    closeMobileTempOverlay();
+    openMobileHistoryOverlay();
+  } else if (target === "temp") {
+    closeMobileHistoryOverlay();
+    openMobileTempOverlay();
+  } else if (target === "export") {
+    exportToExcel();
+  } else if (target === "sheet") {
+    openSheetConfigModal();
+  }
+}
+
+function renderMobileInlineFeed() {
+  const previewListEl = document.getElementById("mobileTempPreviewList");
+  const inlineTxEl = document.getElementById("mobileInlineTxList");
+  const inlineTempEl = document.getElementById("mobileInlineTempList");
+  const tempSubCountEl = document.getElementById("mobileTempSubCount");
+
+  const openTemps = tempExpenses.filter((item) => item.status === "open");
+  if (tempSubCountEl) tempSubCountEl.textContent = `(${openTemps.length})`;
+
+  if (previewListEl) {
+    previewListEl.innerHTML = openTemps
+      .slice(0, 2)
+      .map(
+        (item) =>
+          `<li><span>• ${escapeHtml(item.description)}</span><strong>${formatRupiah(item.amount)}</strong></li>`
+      )
+      .join("");
+  }
+
+  if (inlineTxEl) {
+    if (mobileInlineFilter === "temp") {
+      const items = tempExpenses.slice(0, 5);
+      inlineTxEl.innerHTML = items.length
+        ? items
+            .map(
+              (item) => `
+              <div class="mob-feed-item" onclick="openMobileTempOverlay()">
+                <div class="mob-feed-left">
+                  <div class="mob-feed-icon temp">⏳</div>
+                  <div class="mob-feed-info">
+                    <div class="mob-feed-title">${escapeHtml(item.description)}</div>
+                    <div class="mob-feed-sub">
+                      <span>Sementara</span>
+                      <span class="mob-feed-cat pending">${item.status === "open" ? "Pending" : "Lunas"}</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="mob-feed-right">
+                  <div class="mob-feed-amount temp">− ${formatRupiah(item.amount)}</div>
+                  <div class="mob-feed-date">${escapeHtml(formatDisplayDate(item.initial_date))}</div>
+                </div>
+              </div>`
+            )
+            .join("")
+        : '<div class="empty-state compact-empty">Belum ada catatan sementara.</div>';
+    } else {
+      const list = transactions
+        .filter((t) => mobileInlineFilter === "all" || t.type === mobileInlineFilter)
+        .slice(0, 4);
+      inlineTxEl.innerHTML = list.length
+        ? list
+            .map((t) => {
+              const isIn = t.type === "in";
+              return `
+              <div class="mob-feed-item" onclick="openEditTxModal('${escapeHtml(t.id)}')">
+                <div class="mob-feed-left">
+                  <div class="mob-feed-icon ${t.type}">${isIn ? "↗" : "↘"}</div>
+                  <div class="mob-feed-info">
+                    <div class="mob-feed-title">${escapeHtml(t.description)}</div>
+                    <div class="mob-feed-sub">
+                      <span>${isIn ? "Masuk" : "Keluar"}</span>
+                      ${t.category ? `<span class="mob-feed-cat">${escapeHtml(t.category)}</span>` : ""}
+                    </div>
+                  </div>
+                </div>
+                <div class="mob-feed-right">
+                  <div class="mob-feed-amount ${t.type}">${isIn ? "+" : "−"} ${formatRupiah(t.amount)}</div>
+                  <div class="mob-feed-date">${escapeHtml(formatDisplayDate(t.tx_date))}</div>
+                </div>
+              </div>`;
+            })
+            .join("")
+        : '<div class="empty-state compact-empty">Belum ada transaksi tercatat.</div>';
+    }
+  }
+
+  if (inlineTempEl) {
+    const recentOpen = openTemps.slice(0, 3);
+    inlineTempEl.innerHTML = recentOpen.length
+      ? recentOpen
+          .map(
+            (item) => `
+            <div class="mob-feed-item" onclick="openSettleTempModal('${escapeHtml(item.id)}')">
+              <div class="mob-feed-left">
+                <div class="mob-feed-icon temp">🧾</div>
+                <div class="mob-feed-info">
+                  <div class="mob-feed-title">${escapeHtml(item.description)}</div>
+                  <div class="mob-feed-sub">
+                    <span>Sementara</span>
+                    <span class="mob-feed-cat pending">Pending</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mob-feed-right">
+                <div class="mob-feed-amount temp">− ${formatRupiah(item.amount)}</div>
+                <div class="mob-feed-date">${escapeHtml(formatDisplayDate(item.initial_date))}</div>
+              </div>
+            </div>`
+          )
+          .join("")
+      : '<div class="empty-state compact-empty">Tidak ada catatan sementara yang pending.</div>';
+  }
+}
+
 function renderTempExpenses() {
   const openItems = tempExpenses.filter((item) => item.status === "open");
   const openTotal = openItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
-  // Update desktop header
   const amountDesktop = document.getElementById("tempTotalDisplayDesktop");
   const badgeDesktop = document.getElementById("tempActiveCountBadgeDesktop");
   const listDesktop = document.getElementById("tempTxListContainerDesktop");
   if (amountDesktop) amountDesktop.textContent = formatRupiah(openTotal);
   if (badgeDesktop) badgeDesktop.textContent = `${openItems.length} belum lunas`;
 
-  // Update mobile summary card
   const amountMobile = document.getElementById("tempTotalDisplayMobile");
   const badgeMobile = document.getElementById("tempActiveCountBadgeMobile");
   const allBadgeMobile = document.getElementById("mobileTempAllBadge");
@@ -1422,6 +1567,7 @@ function renderTempExpenses() {
   }
 
   renderMobileTempOverlay();
+  renderMobileInlineFeed();
 }
 
 async function handleManualRefresh() {
@@ -1762,6 +1908,7 @@ function renderAll() {
   renderSummary();
   renderTempExpenses();
   renderTransactions();
+  renderMobileInlineFeed();
   renderDesktopWaPreview();
   renderQueueBadge();
 }
