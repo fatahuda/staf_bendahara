@@ -173,29 +173,47 @@
           </button>
         </section>
 
-        <!-- KHUSUS TAMPILAN HP: TOMBOL RIWAYAT TRANSAKSI & KARTU CATATAN SEMENTARA -->
+        <!-- KHUSUS TAMPILAN HP: KARTU CATATAN SEMENTARA & RIWAYAT LANGSUNG MEMENUHI LAYAR -->
         <div class="mobile-only-controls">
-          <button type="button" class="btn-mobile-history" onclick="openMobileHistoryOverlay()">
-            <span class="btn-mh-left">
-              <span class="btn-mh-icon">📋</span>
-              <span>Riwayat Transaksi</span>
-            </span>
-            <span class="btn-mh-badge" id="mobileTxTotalBadge">0 transaksi</span>
-          </button>
-
           <section class="mobile-temp-summary-card">
-            <div class="mobile-temp-top">
-              <div>
-                <div class="temp-card-label">Catatan Uang Keluar Sementara</div>
-                <div class="temp-card-amount" id="tempTotalDisplayMobile">Rp 0</div>
-                <div class="mobile-temp-sub" id="tempActiveCountBadgeMobile">0 belum lunas</div>
-              </div>
-              <button type="button" class="btn-add-temp" onclick="openTempTxModal()">+ Catat Sementara</button>
+            <div class="mobile-temp-header-row">
+              <span class="temp-card-label">Catatan Uang Keluar Sementara</span>
+              <span class="mobile-pending-pill">Sementara / Pending</span>
             </div>
-            <button type="button" class="btn-mobile-temp-history" onclick="openMobileTempOverlay()">
-              <span>🗂️ Riwayat Transaksi Sementara</span>
-              <span class="btn-mth-badge" id="mobileTempAllBadge">0 catatan</span>
-            </button>
+            <div class="mobile-temp-amount-row">
+              <div class="temp-card-amount" id="tempTotalDisplayMobile">Rp 0</div>
+              <div class="mobile-temp-sub" id="tempActiveCountBadgeMobile">0 belum lunas</div>
+            </div>
+            <button type="button" class="btn-add-temp mobile-full-add-temp" onclick="openTempTxModal()">+ Catat Uang Keluar Sementara</button>
+            <ul class="mobile-temp-preview-list" id="mobileTempPreviewList"></ul>
+          </section>
+
+          <section class="mobile-inline-history-card">
+            <div class="mobile-inline-header">
+              <div class="mobile-inline-title-group">
+                <h3>Riwayat Transaksi</h3>
+                <span class="tx-count-badge" id="mobileTxTotalBadge">0 transaksi</span>
+              </div>
+              <button type="button" class="btn-lihat-semua" onclick="openMobileHistoryOverlay()">Lihat Semua</button>
+            </div>
+
+            <div class="mobile-inline-tabs">
+              <button type="button" class="mobile-inline-tab active" id="mobInlineTabAll" onclick="setMobileInlineFilter('all')">Semua</button>
+              <button type="button" class="mobile-inline-tab" id="mobInlineTabIn" onclick="setMobileInlineFilter('in')">Uang Masuk</button>
+              <button type="button" class="mobile-inline-tab" id="mobInlineTabOut" onclick="setMobileInlineFilter('out')">Uang Keluar</button>
+              <button type="button" class="mobile-inline-tab" id="mobInlineTabTemp" onclick="setMobileInlineFilter('temp')">Sementara</button>
+            </div>
+
+            <div id="mobileInlineTxList" class="mobile-inline-list"></div>
+
+            <div class="mobile-inline-subheader">
+              <div class="mobile-inline-title-group">
+                <h4>Riwayat Transaksi Sementara <span id="mobileTempSubCount">(0)</span></h4>
+              </div>
+              <button type="button" class="btn-lihat-semua" onclick="openMobileTempOverlay()">Kelola</button>
+            </div>
+
+            <div id="mobileInlineTempList" class="mobile-inline-list"></div>
           </section>
         </div>
       </div>
@@ -264,6 +282,30 @@
       </div>
 
     </div>
+
+    <!-- BOTTOM NAVIGATION BAR KHUSUS HP -->
+    <nav class="mobile-bottom-nav" aria-label="Navigasi Utama HP">
+      <button type="button" class="mobile-nav-item active" id="mobNavHome" onclick="handleMobileNav('home')">
+        <span class="mob-nav-icon">🏠</span>
+        <span>Beranda</span>
+      </button>
+      <button type="button" class="mobile-nav-item" id="mobNavHistory" onclick="handleMobileNav('history')">
+        <span class="mob-nav-icon">📊</span>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" class="mobile-nav-item" id="mobNavTemp" onclick="handleMobileNav('temp')">
+        <span class="mob-nav-icon">🗂️</span>
+        <span>Sementara</span>
+      </button>
+      <button type="button" class="mobile-nav-item" id="mobNavExport" onclick="handleMobileNav('export')">
+        <span class="mob-nav-icon">📑</span>
+        <span>Excel</span>
+      </button>
+      <button type="button" class="mobile-nav-item" id="mobNavSheet" onclick="handleMobileNav('sheet')">
+        <span class="mob-nav-icon">☁️</span>
+        <span>Sheets</span>
+      </button>
+    </nav>
   </div>
 
   <!-- ==================== OVERLAY FULLSCREEN HP: RIWAYAT CATATAN SEMENTARA ==================== -->
@@ -522,56 +564,3 @@
             <option value="in">Hanya Uang Masuk</option>
             <option value="out">Hanya Uang Keluar</option>
             <option value="range">Rekap Rentang Periode</option>
-          </select>
-          <div class="hidden">
-            <input type="radio" name="exportMode" value="all" checked />
-            <input type="radio" name="exportMode" value="in" />
-            <input type="radio" name="exportMode" value="out" />
-            <input type="radio" name="exportMode" value="range" />
-          </div>
-        </div>
-
-        <div id="periodFilterSection" class="form-group hidden">
-          <label>Rentang Waktu</label>
-          <div class="filter-tabs" style="margin-bottom:8px;">
-            <button type="button" class="filter-tab active" id="periodTabDay" onclick="setPeriodMode('day')">Harian</button>
-            <button type="button" class="filter-tab" id="periodTabMonth" onclick="setPeriodMode('month')">Bulanan</button>
-            <button type="button" class="filter-tab" id="periodTabAllTime" onclick="setPeriodMode('all_time')">Semua</button>
-          </div>
-
-          <div id="dayRangeInputs" class="wa-period-row">
-            <div class="form-group">
-              <label for="expStartDate">Dari Tanggal</label>
-              <input type="date" id="expStartDate" />
-            </div>
-            <div class="form-group">
-              <label for="expEndDate">Sampai Tanggal</label>
-              <input type="date" id="expEndDate" />
-            </div>
-          </div>
-
-          <div id="monthRangeInputs" class="wa-period-row hidden">
-            <div class="form-group">
-              <label for="expStartMonth">Dari Bulan</label>
-              <input type="month" id="expStartMonth" />
-            </div>
-            <div class="form-group">
-              <label for="expEndMonth">Sampai Bulan</label>
-              <input type="month" id="expEndMonth" />
-            </div>
-          </div>
-        </div>
-
-        <button type="submit" class="modal-submit" style="background:#1d3566;">Unduh Laporan Excel</button>
-      </form>
-    </div>
-  </div>
-
-  <div id="toast" class="toast hidden"></div>
-
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-  <script src="./js/app.js"></script>
-  <script src="./js/wa-report.js"></script>
-  <script src="./js/export-excel.js"></script>
-</body>
-</html>
