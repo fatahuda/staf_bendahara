@@ -1,4 +1,4 @@
-const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzyhU9WfvTpn4mmqaR-2d_fEzrmBvttPQsDUgSR9xDHYDZG3REz_zigRDReV1u-dhbo/exec";
+const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyxHIHfXlwyB3j0Adlltr-52-Hm2vickBp_DvrnyalV33YqdL7RKwh9r2GxcJv4ePcw/exec";
 
 const GAS_URL_STORAGE = "kas_gas_webapp_url_v3";
 const SESSION_KEY = "kas_app_session_v3";
@@ -60,7 +60,14 @@ async function callSheetApi(payload) {
     throw new Error("Server Google Sheets merespons status " + response.status);
   }
 
-  const data = await response.json();
+  const rawText = await response.text();
+  let data;
+  try {
+    data = JSON.parse(rawText);
+  } catch {
+    throw new Error("Respons server bukan JSON valid (pastikan deployment Apps Script berizin Anyone).");
+  }
+
   if (!data.ok) {
     throw new Error(data.error || "Permintaan ke Google Sheets gagal.");
   }
@@ -528,12 +535,13 @@ async function flushSyncQueue(showMsg = false) {
 
 function showToast(msg) {
   const toast = document.getElementById("toast");
+  if (!toast) return;
   toast.textContent = msg;
   toast.classList.remove("hidden");
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => {
     toast.classList.add("hidden");
-  }, 2800);
+  }, 3200);
 }
 
 function switchAuthTab(tab) {
@@ -630,7 +638,7 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
   e.preventDefault();
   const accountName = document.getElementById("regAccountName").value.trim();
   const email = document.getElementById("regEmail").value.trim().toLowerCase();
-  const password = document.getElementById("regPassword").value;
+  const password = document.getElementById("regPassword").value.trim();
 
   if (!accountName || !email || !password) return;
 
@@ -657,8 +665,10 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
       transactions = [];
       tempExpenses = [];
       syncQueue = [];
-      waTemplates = cloneDefaultTemplates();
-      waTemplatesUpdatedAt = "";
+      if (typeof cloneDefaultTemplates === "function") {
+        waTemplates = cloneDefaultTemplates();
+        waTemplatesUpdatedAt = "";
+      }
       saveTransactionsLocal();
       saveTempExpensesLocal();
       saveSyncQueueLocal();
@@ -685,7 +695,9 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
       transactions = loadTransactionsLocal();
       tempExpenses = loadTempExpensesLocal();
       syncQueue = [];
-      waTemplates = loadWaTemplates();
+      if (typeof loadWaTemplates === "function") {
+        waTemplates = loadWaTemplates();
+      }
       showToast("Akun lokal berhasil dibuat!");
       enterDashboard();
     }
@@ -700,9 +712,12 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
 document.getElementById("loginForm")?.addEventListener("submit", async function (e) {
   e.preventDefault();
   const identifier = document.getElementById("loginIdentifier").value.trim();
-  const password = document.getElementById("loginPassword").value;
+  const password = document.getElementById("loginPassword").value.trim();
 
-  if (!identifier || !password) return;
+  if (!identifier || !password) {
+    showToast("Masukkan nama akun/email dan kata sandi.");
+    return;
+  }
 
   const btn = document.getElementById("btnLoginSubmit");
   btn.disabled = true;
@@ -711,11 +726,14 @@ document.getElementById("loginForm")?.addEventListener("submit", async function 
   try {
     if (getSheetUrl()) {
       const res = await callSheetApi({ action: "login", identifier, password });
+      if (!res || !res.account || !res.account.id) {
+        throw new Error("Data akun dari Google Sheets tidak lengkap.");
+      }
 
       currentAccount = {
-        id: res.account.id,
-        accountName: res.account.accountName,
-        email: res.account.email,
+        id: String(res.account.id),
+        accountName: String(res.account.accountName || identifier),
+        email: String(res.account.email || ""),
         mode: "sheet"
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
@@ -725,9 +743,9 @@ document.getElementById("loginForm")?.addEventListener("submit", async function 
       const users = getLocalUsers();
       const found = users.find(
         (u) =>
-          (u.email.toLowerCase() === identifier.toLowerCase() ||
-            u.accountName.toLowerCase() === identifier.toLowerCase()) &&
-          u.password === password
+          (String(u.email || "").trim().toLowerCase() === identifier.toLowerCase() ||
+            String(u.accountName || "").trim().toLowerCase() === identifier.toLowerCase()) &&
+          String(u.password || "").trim() === password
       );
       if (!found) {
         throw new Error("Nama akun/email atau kata sandi tidak cocok.");
@@ -743,12 +761,15 @@ document.getElementById("loginForm")?.addEventListener("submit", async function 
       transactions = loadTransactionsLocal();
       tempExpenses = loadTempExpensesLocal();
       syncQueue = [];
-      waTemplates = loadWaTemplates();
+      if (typeof loadWaTemplates === "function") {
+        waTemplates = loadWaTemplates();
+      }
       showToast("Berhasil masuk (mode lokal)!");
       enterDashboard();
     }
   } catch (err) {
-    showToast("Gagal masuk: " + err.message);
+    console.error("Login error:", err);
+    showToast("Gagal masuk: " + (err && err.message ? err.message : "Terjadi kesalahan."));
   } finally {
     btn.disabled = false;
     btn.textContent = "Masuk";
@@ -768,7 +789,9 @@ function enterDashboard() {
   transactions = loadTransactionsLocal();
   tempExpenses = loadTempExpensesLocal();
   syncQueue = loadSyncQueueLocal();
-  waTemplates = loadWaTemplates();
+  if (typeof loadWaTemplates === "function") {
+    waTemplates = loadWaTemplates();
+  }
   renderAll();
 
   if (getSheetUrl() && currentAccount.mode === "sheet") {
@@ -782,14 +805,16 @@ function logoutAccount() {
   closeMobileHistoryOverlay();
   closeMobileTempOverlay();
   document.body.classList.remove("mobile-app-mode");
-  document.getElementById("accountDropdown").classList.add("hidden");
+  document.getElementById("accountDropdown")?.classList.add("hidden");
   localStorage.removeItem(SESSION_KEY);
   currentAccount = null;
   transactions = [];
   tempExpenses = [];
   syncQueue = [];
-  waTemplates = cloneDefaultTemplates();
-  waTemplatesUpdatedAt = "";
+  if (typeof cloneDefaultTemplates === "function") {
+    waTemplates = cloneDefaultTemplates();
+    waTemplatesUpdatedAt = "";
+  }
   renderQueueBadge();
   document.getElementById("dashboardView").classList.add("hidden");
   document.getElementById("authView").classList.remove("hidden");
@@ -1419,7 +1444,7 @@ function handleMobileNav(target) {
     closeMobileHistoryOverlay();
     openMobileTempOverlay();
   } else if (target === "export") {
-    exportToExcel();
+    if (typeof exportToExcel === "function") exportToExcel();
   } else if (target === "sheet") {
     openSheetConfigModal();
   }
@@ -1651,12 +1676,18 @@ async function syncWithSheet(showMsg = true) {
     tempExpenses = reconcileTempExpensesWithQueue(res.temp_expenses || []);
     saveTempExpensesLocal();
 
-    const templateUpdated = reconcileWaTemplatesFromRemote(
-      res.wa_templates,
-      res.wa_templates_updated_at
-    );
-    if (templateUpdated && !document.getElementById("waModal")?.classList.contains("hidden")) {
-      refreshWaPreview();
+    if (typeof reconcileWaTemplatesFromRemote === "function") {
+      const templateUpdated = reconcileWaTemplatesFromRemote(
+        res.wa_templates,
+        res.wa_templates_updated_at
+      );
+      if (
+        templateUpdated &&
+        !document.getElementById("waModal")?.classList.contains("hidden") &&
+        typeof refreshWaPreview === "function"
+      ) {
+        refreshWaPreview();
+      }
     }
 
     renderAll();
@@ -1913,7 +1944,9 @@ function renderAll() {
   renderTempExpenses();
   renderTransactions();
   renderMobileInlineFeed();
-  renderDesktopWaPreview();
+  if (typeof renderDesktopWaPreview === "function") {
+    renderDesktopWaPreview();
+  }
   renderQueueBadge();
 }
 
@@ -1937,7 +1970,7 @@ registerServiceWorker();
 updateAuthSyncBadge();
 try {
   const savedSession = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-  if (savedSession) {
+  if (savedSession && savedSession.id) {
     currentAccount = savedSession;
     enterDashboard();
   }
