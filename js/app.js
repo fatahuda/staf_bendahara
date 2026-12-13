@@ -1,4 +1,4 @@
-const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyxHIHfXlwyB3j0Adlltr-52-Hm2vickBp_DvrnyalV33YqdL7RKwh9r2GxcJv4ePcw/exec";
+const DEFAULT_GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyHEak_Jna38rTvCnY1iFb86Z52dTYnTRgUHUDs_usGvpkBWdy5OzKX6HB8z0NJnt1l/exec";
 
 const GAS_URL_STORAGE = "kas_gas_webapp_url_v3";
 const SESSION_KEY = "kas_app_session_v3";
@@ -656,9 +656,9 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
       });
 
       currentAccount = {
-        id: res.account.id,
-        accountName: res.account.accountName,
-        email: res.account.email,
+        id: String(res.account.id),
+        accountName: String(res.account.accountName),
+        email: String(res.account.email),
         mode: "sheet"
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
@@ -672,7 +672,7 @@ document.getElementById("registerForm")?.addEventListener("submit", async functi
       saveTransactionsLocal();
       saveTempExpensesLocal();
       saveSyncQueueLocal();
-      showToast("Akun berhasil dibuat di Google Sheets!");
+      showToast("Akun berhasil dibuat di sheet Accounts!");
       enterDashboard();
     } else {
       const users = getLocalUsers();
@@ -725,15 +725,19 @@ document.getElementById("loginForm")?.addEventListener("submit", async function 
 
   try {
     if (getSheetUrl()) {
-      const res = await callSheetApi({ action: "login", identifier, password });
+      const res = await callSheetApi({
+        action: "login",
+        identifier: identifier.toLowerCase(),
+        password
+      });
       if (!res || !res.account || !res.account.id) {
         throw new Error("Data akun dari Google Sheets tidak lengkap.");
       }
 
       currentAccount = {
-        id: String(res.account.id),
-        accountName: String(res.account.accountName || identifier),
-        email: String(res.account.email || ""),
+        id: String(res.account.id).trim(),
+        accountName: String(res.account.accountName || identifier).trim(),
+        email: String(res.account.email || "").trim(),
         mode: "sheet"
       };
       localStorage.setItem(SESSION_KEY, JSON.stringify(currentAccount));
